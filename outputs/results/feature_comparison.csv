@@ -1,0 +1,4 @@
+features,dims,same product type @10,same colour group @10
+ResNet-50 (deep),2048,0.620575,0.36741666666666667
+Colour histogram,512,0.18185,0.56565
+Random (chance level),0,0.05321666666666667,0.09799166666666667

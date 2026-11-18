@@ -1,0 +1,61 @@
+"""Phase 5b: customer segmentation with K-Means on behaviour features."""
+import numpy as np
+import pandas as pd
+from sklearn.cluster import KMeans
+from sklearn.metrics import silhouette_score
+from sklearn.preprocessing import StandardScaler
+
+import config as C
+
+
+def customer_features(tx: pd.DataFrame, customers: pd.DataFrame, articles: pd.DataFrame) -> pd.DataFrame:
+    """One row per customer: recency, frequency, monetary (RFM) plus basket and mix features."""
+    end = tx["t_dat"].max()
+    g = tx.groupby("customer_idx")
+    feats = pd.DataFrame({
+        "recency_days": (end - g["t_dat"].max()).dt.days,
+        "frequency_baskets": g["t_dat"].nunique(),
+        "items_bought": g.size(),
+        "monetary": g["price"].sum(),
+        "avg_price": g["price"].mean(),
+        "online_share": g["sales_channel_id"].apply(lambda s: (s == 2).mean()),
+    })
+    feats["avg_basket_size"] = feats["items_bought"] / feats["frequency_baskets"]
+
+    # share of items per product group (what they buy, not just how much)
+    grp = articles["product_group_name"].to_numpy()[tx["item_idx"].to_numpy()]
+    mix = pd.crosstab(tx["customer_idx"], grp, normalize="index")
+    mix.columns = [f"share_{c.lower().replace(' ', '_').replace('/', '_')}" for c in mix.columns]
+    # keep the groups that matter; tiny groups add noise
+    mix = mix.loc[:, mix.mean() > 0.02]
+
+    feats = feats.join(mix).join(customers.set_index("customer_idx")[["age"]])
+    feats["age"] = feats["age"].fillna(feats["age"].median())
+    return feats
+
+
+def scale(feats: pd.DataFrame):
+    X = feats.copy()
+    for col in ["monetary", "items_bought", "frequency_baskets"]:
+        X[col] = np.log1p(X[col])          # heavy right tails
+    scaler = StandardScaler().fit(X)
+    return scaler.transform(X), scaler
+
+
+def sweep_k(X, ks=range(2, 13), sample=10_000):
+    rows = []
+    rng = np.random.default_rng(C.SEED)
+    idx = rng.choice(len(X), min(sample, len(X)), replace=False)
+    for k in ks:
+        km = KMeans(k, n_init=10, random_state=C.SEED).fit(X)
+        rows.append({"k": k, "wcss": km.inertia_,
+                     "silhouette": silhouette_score(X[idx], km.labels_[idx])})
+    return pd.DataFrame(rows)
+
+
+def segment_popularity(tx: pd.DataFrame, labels: pd.Series, k=12, last_days=7):
+    """Top items within each segment over the last `last_days` days of tx."""
+    recent = tx[tx["t_dat"] > tx["t_dat"].max() - pd.Timedelta(days=last_days)]
+    recent = recent.assign(segment=recent["customer_idx"].map(labels))
+    return (recent.groupby("segment")["item_idx"]
+            .apply(lambda s: s.value_counts().head(k).index.tolist()).to_dict())

@@ -1,0 +1,4 @@
+representation (128-d),same product type @10,same colour group @10
+PCA on raw pixels,0.5105416666666667,0.40268333333333334
+Autoencoder (trained here),0.536275,0.355925
+ResNet-50 + PCA (pretrained),0.6190833333333333,0.3625083333333333

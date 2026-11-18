@@ -1,0 +1,18 @@
+# H&M data: Kaggle rules do not allow redistributing it. Each person downloads it themselves.
+data/
+*.zip
+
+# Large regenerable artifacts (rebuild with: python src/features.py)
+artifacts/embeddings_resnet.npy
+artifacts/embeddings_resnet.partial.npy
+artifacts/embeddings_color.npy
+
+# Python / tools
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.venv/
+venv/
+.env
+.DS_Store
+.streamlit/secrets.toml
