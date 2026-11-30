@@ -1,5 +1,5 @@
 distance,same product type @10,search_s
-Manhattan (p=1),0.6157416666666666,6.5
-Euclidean (p=2),0.6168,0.6
-Minkowski (p=3),0.6118333333333333,132.9
-Cosine,0.6190833333333333,2.0
+Manhattan (p=1),0.77906,1.6
+Euclidean (p=2),0.77926,0.3
+Minkowski (p=3),0.77446,36.6
+Cosine,0.78052,1.4

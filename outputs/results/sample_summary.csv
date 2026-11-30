@@ -1,10 +1,10 @@
 ,value
-articles,12000
-customers,50000
-transactions (all),701969
-transactions (train),640899
-transactions (test),61070
-customers with a test purchase,15305
-"baskets (train, customer x day)",183486
-product types,85
-customer-article matrix density (train),0.0909%
+articles,5000
+customers,49532
+transactions (all),320884
+transactions (train),303530
+transactions (test),17354
+customers with a test purchase,5630
+"baskets (train, customer x day)",91493
+product types,57
+customer-article matrix density (train),0.1048%

@@ -17,15 +17,15 @@ from PIL import Image
 
 import config as C
 import data as D
-from recommend import StyleSense
+from recommend import StyleSense, available_variants
 
 st.set_page_config(page_title="StyleSense", page_icon="👗", layout="wide")
 
 
 # ------------------------------------------------------------------ loading
 @st.cache_resource(show_spinner="Loading models and artifacts...")
-def engine():
-    return StyleSense()
+def engine(variant="pretrained"):
+    return StyleSense(variant)
 
 
 def have_images():
@@ -56,7 +56,7 @@ def product_row(df, score_col=None, extra_col=None, ncols=8):
                 st.image(str(p), width="stretch")
             st.markdown(f"**{r['prod_name']}**  \n{r['product_type_name']} · {r['colour_group_name']}")
             if score_col and score_col in r:
-                st.caption(f"{score_col.replace('_', ' ')}: {r[score_col]}")
+                st.caption(f"{score_col.replace('_', ' ')}: {float(r[score_col]):.3f}")
             if extra_col and extra_col in r and pd.notna(r[extra_col]):
                 st.caption(f"{r[extra_col]}")
 
@@ -69,12 +69,21 @@ if not (C.SAMPLE_DIR / "articles_s.csv").exists():
              "or set STYLESENSE_SAMPLE_DIR (see README).")
     st.stop()
 
-E = engine()
+variants = available_variants()
+with st.sidebar:
+    st.header("Settings")
+    VARIANT = st.radio(
+        "Image model for 'Looks like this'", variants,
+        index=variants.index("finetuned") if "finetuned" in variants else 0,
+        format_func={"pretrained": "Pretrained (ImageNet ResNet-50)",
+                     "finetuned": "Fine-tuned on H&M photos"}.get,
+        help="Fine-tuned appears after running src/finetune.py and notebook 08.")
+E = engine(VARIANT)
 arts = E.arts
 
 st.title("StyleSense")
-st.caption("Upload or pick a product: see what **looks like it** (CNN image features) and what customers "
-           "**buy with it** (association rules + collaborative filtering). H&M data, Ladieswear, 12,000 articles.")
+st.caption(f"Upload or pick a product: see what **looks like it** (CNN image features) and what customers "
+           f"**buy with it** (association rules + collaborative filtering). H&M data, {C.INDEX_GROUP}, {len(arts):,} articles.")
 if not have_images():
     st.warning("Product images not found, so results are shown as text only. See README → Data.")
 
@@ -129,7 +138,8 @@ with tabs[0]:
                 c, name = E.cluster_of(anchor)
                 st.caption(f"Nearest catalogue product is in visual cluster {c}: **{name}**")
             st.subheader("Looks like this")
-            st.caption("Nearest neighbours by cosine similarity of ResNet-50 image embeddings (PCA, 128-d).")
+            st.caption("Nearest neighbours by cosine similarity of ResNet-50 image embeddings (PCA, 128-d), "
+                       + ("layer4 fine-tuned on H&M photos." if VARIANT == "finetuned" else "ImageNet weights."))
             product_row(sim, "visual_similarity", ncols=k)
 
             st.subheader("Goes with this")
@@ -139,8 +149,8 @@ with tabs[0]:
             gw = E.goes_with(anchor, k=k, exclude=E.ids.get_indexer(sim["article_id"]))
             if len(gw):
                 gw["detail"] = np.where(gw["source"] == "bought together",
-                                        "bought together · lift " + gw["lift"].astype(str),
-                                        "also bought (CF) · cos " + gw["score"].astype(str))
+                                        "bought together · lift " + gw["lift"].map("{:.1f}".format),
+                                        "also bought (CF) · cos " + gw["score"].map("{:.3f}".format))
             product_row(gw, extra_col="detail", ncols=k)
 
             with st.expander("Hybrid: blend both signals"):

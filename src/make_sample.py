@@ -82,11 +82,13 @@ def _resize_one(args):
     return out_path
 
 
-def resize_images(article_ids, workers=2, time_limit=None):
-    C.IMAGE_DIR.mkdir(parents=True, exist_ok=True)
+def resize_images(article_ids, workers=2, time_limit=None, out_dir=None):
+    """Pad + resize the given articles' photos from the zip into out_dir (default: sample images)."""
+    out_dir = Path(out_dir or C.IMAGE_DIR)
+    out_dir.mkdir(parents=True, exist_ok=True)
     jobs = []
     for a in article_ids:
-        out = C.IMAGE_DIR / f"{a}.jpg"
+        out = out_dir / f"{a}.jpg"
         if not out.exists():
             jobs.append((image_name(a), str(out), C.IMAGE_SIZE))
     log(f"Resizing {len(jobs):,} images ({len(article_ids) - len(jobs):,} already done)")

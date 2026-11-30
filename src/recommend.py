@@ -70,21 +70,34 @@ def blend(a: dict, b: dict, alpha: float):
     return {k: alpha * a.get(k, 0) / ma + (1 - alpha) * b.get(k, 0) / mb for k in keys}
 
 
-class StyleSense:
-    """Loads the saved artifacts once and answers queries."""
+VISUAL_FILES = {"pretrained": ("embeddings_pca.npy", "pca_model.joblib"),
+                "finetuned": ("embeddings_pca_ft.npy", "pca_model_ft.joblib")}
 
-    def __init__(self):
+
+def available_variants():
+    """Image models whose artifacts exist ('finetuned' only after src/finetune.py + notebook 08)."""
+    return [v for v, (e, m) in VISUAL_FILES.items() if (C.ARTIFACTS / e).exists() and (C.ARTIFACTS / m).exists()]
+
+
+class StyleSense:
+    """Loads the saved artifacts once and answers queries.
+
+    variant: which image model powers "looks like this": 'pretrained' (ImageNet ResNet-50)
+    or 'finetuned' (layer4 re-trained on H&M photos). Everything else is shared."""
+
+    def __init__(self, variant="pretrained"):
+        self.variant = variant
         self.arts = D.articles()
         self.ids = D.article_index()
 
     # ---------------------------------------------------------------- artifacts
     @cached_property
     def emb(self):
-        return normalize(np.load(C.ARTIFACTS / "embeddings_pca.npy")).astype(np.float32)
+        return normalize(np.load(C.ARTIFACTS / VISUAL_FILES[self.variant][0])).astype(np.float32)
 
     @cached_property
     def pca_model(self):
-        return joblib.load(C.ARTIFACTS / "pca_model.joblib")
+        return joblib.load(C.ARTIFACTS / VISUAL_FILES[self.variant][1])
 
     @cached_property
     def bought_together(self):
@@ -111,7 +124,7 @@ class StyleSense:
         if isinstance(query, str):
             return self.emb[self.ids.get_loc(query)]
         import features  # torch is only needed for uploaded photos
-        f = features.embed_images([query])
+        f = features.embed_images([query], self.variant)
         z = self.pca_model["pca"].transform(f)
         return normalize(z)[0].astype(np.float32)
 

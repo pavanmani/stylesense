@@ -6,6 +6,8 @@ data/
 artifacts/embeddings_resnet.npy
 artifacts/embeddings_resnet.partial.npy
 artifacts/embeddings_color.npy
+artifacts/embeddings_resnet_ft.npy
+artifacts/embeddings_resnet_ft.partial.npy
 
 # Python / tools
 __pycache__/

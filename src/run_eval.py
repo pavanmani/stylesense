@@ -107,6 +107,10 @@ def main():
     bt = RC.padded_table(co, n_items, "confidence")
     recs["Bought together (rules)"] = from_tables(hist, users, [(bt[0], bt[1], 1.0)], fallback, k)
     recs["Visual similarity (CNN)"] = from_tables(hist, users, [(vis_tab[0], vis_tab[1], 1.0)], fallback, k)
+    ft = C.ARTIFACTS / "embeddings_pca_ft.npy"
+    if ft.exists():                                   # extension: fine-tuned image model
+        ft_tab = RC.neighbour_table(np.load(ft), n=50)
+        recs["Visual similarity (fine-tuned CNN)"] = from_tables(hist, users, [(ft_tab[0], ft_tab[1], 1.0)], fallback, k)
     cf50 = cf.item_neighbours(R, n_neighbours=50)
     recs[f"Hybrid (visual {alpha:g} + CF {1 - alpha:g})"] = from_tables(
         hist, users, [(vis_tab[0], vis_tab[1], alpha), (cf50[0], cf50[1], 1 - alpha)], fallback, k)

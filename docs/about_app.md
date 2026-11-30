@@ -1,8 +1,8 @@
 ### How StyleSense works
 
-**Data.** H&M Personalized Fashion Recommendations (Kaggle, 2022), sampled to Ladieswear: the
-12,000 best-selling articles that have a photo, 50,000 customers, and 6 months of purchases
-(24 Mar to 22 Sep 2020). The last 4 weeks are held out as the test period.
+**Data.** H&M Personalized Fashion Recommendations (Kaggle, 2022), sampled to one catalogue
+section (see `config.py`): its best-selling articles that have a photo, up to 50,000 customers, and
+6 months of purchases (24 Mar to 22 Sep 2020). The last 4 weeks are held out as the test period.
 
 **"Looks like this" (image track).**
 1. A ResNet-50 pretrained on ImageNet turns each photo into 2,048 numbers (transfer learning; no H&M labels used).

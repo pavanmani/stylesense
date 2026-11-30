@@ -33,6 +33,7 @@ Results and figures for the report and slides: **[RESULTS.md](RESULTS.md)**.
 | DL | Pretrained CNN as feature extractor (transfer learning) | `02_image_features`, `src/features.py` |
 | DL | Convolutional autoencoder trained on our images | `07_autoencoder` |
 | DL | item2vec (Word2Vec on purchase sequences) | `05e_item2vec` |
+| DL | Fine-tuning (layer4 re-trained on H&M photos), extension | `08_finetuned_features`, `src/finetune.py` |
 
 ---
 
@@ -82,6 +83,8 @@ python src\make_sample.py
 - The script keeps 6 months of purchases, the Ladieswear section, the 12,000 best-selling articles that have a photo, and up to 50,000 customers with at least 5 training purchases. Settings live in `config.py`.
 - It is resumable: if it stops, run it again and it continues. `--skip-images` builds only the tables, and `--images-only` only the images.
 
+**Changing the catalogue section** (for example to Menswear): edit `INDEX_GROUP`, `N_ARTICLES` and `MIN_TRAIN_PURCHASES` in `config.py`, move the old `data\sample` folder aside, then run `make_sample.py` and `run_all.py` again. Old embeddings and fine-tuning files are detected and rebuilt automatically.
+
 `config.py` finds the zip and the sample either inside the repo (`stylesense\data\`) or next to it (`..\data\`). Anywhere else, set `STYLESENSE_RAW_ZIP` / `STYLESENSE_SAMPLE_DIR`.
 
 ### 3. Run the app
@@ -105,6 +108,17 @@ streamlit run app\app.py
 
 ### 4. Re-run the analysis (optional)
 
+**One command for everything** (after step 2):
+
+```powershell
+python src\run_all.py --skip-finetune
+```
+
+- **What this does overall:** runs the feature extraction, every notebook in order, and the evaluation, saving all outputs. Drop `--skip-finetune` to also run the step 5 extension.
+- If a step fails, it prints the command to continue from that step (for example `python src\run_all.py --from 05a`).
+
+**Or step by step:**
+
 The notebooks in `notebooks/` are committed **with their outputs**, so you can read every table and chart on GitHub without running anything. To reproduce from scratch:
 
 ```powershell
@@ -124,6 +138,44 @@ jupyter notebook
 | 05a–e | popularity, segments, market basket, CF, item2vec | sample |
 | 07 | `07_autoencoder` (stretch, about 5 minutes) | 03 |
 | 06 | `06_evaluation` final comparison (runs `src/run_eval.py`) | all of the above |
+| 08 | `08_finetuned_features` extension: fine-tuned CNN vs pretrained | `src/finetune.py` (step 5) |
+
+### 5. Extension: fine-tune the CNN on H&M photos (GPU recommended)
+
+The ImageNet-only features sometimes match on "dark shape on white background", for example a black maxi dress next to black boots. `src/finetune.py` re-trains the last block of the same ResNet-50 to recognise product types on about 48,000 H&M photos (74 product types), none of them from our sample. Then `notebooks/08_finetuned_features` compares both models. Background and viva framing are in notebook 08.
+
+**First, check PyTorch can see the GPU:**
+
+```powershell
+nvidia-smi
+python -c "import torch; print(torch.__version__, torch.cuda.is_available())"
+```
+
+- **What this does overall:** confirms there is an NVIDIA GPU and that your PyTorch install can use it.
+- `nvidia-smi` lists the GPU, its driver and memory. If the command is missing, there's no usable NVIDIA GPU or driver.
+- The `python -c` line prints the PyTorch version and `True` if it can use the GPU. `False` means you have the CPU-only build. Reinstall with the command that [pytorch.org](https://pytorch.org/get-started/locally/) shows for Windows + pip + your CUDA version (it looks like `pip install torch torchvision --index-url https://download.pytorch.org/whl/cuXXX`).
+
+**Then:**
+
+```powershell
+python src\finetune.py --smoke
+python src\finetune.py
+jupyter nbconvert --to notebook --execute --inplace notebooks\08_finetuned_features.ipynb
+python src\run_eval.py
+```
+
+- **What this does overall:** a 1-minute test run, then the real fine-tuning, then the comparison notebook, then the updated results table.
+- `finetune.py --smoke` runs every step on 300 photos for one short epoch. If it ends with `smoke test passed`, the real run will work.
+- `finetune.py` (no options) does three things, each resumable if interrupted:
+    1. **prepare:** chooses the training photos and caches them at 224 px in `..\data\finetune\` (about 10 minutes, about 400 MB)
+    2. **train:** 4 epochs, saving a checkpoint after each. On a laptop GPU expect roughly 15–45 minutes; it prints validation accuracy after every epoch.
+    3. **extract:** embeds the 12,000 sample photos with the new weights.
+
+    If the GPU runs out of memory, add `--batch 32`. If Windows complains about worker processes, add `--workers 0`.
+- `jupyter nbconvert ... --execute --inplace` runs notebook 08 and saves its outputs in the file: training curves, side-by-side neighbours, and the purchase-based comparison.
+- `run_eval.py` re-scores every recommender and adds a "Visual similarity (fine-tuned CNN)" row.
+
+Afterwards the app's sidebar has a switch between the **pretrained** and **fine-tuned** image models. Commit `artifacts/resnet50_finetuned_layer4.pt` (30 MB, only the re-trained block), `embeddings_pca_ft.npy`, `pca_model_ft.joblib`, notebook 08 and `outputs/` so your partner gets it without training.
 
 ---
 
@@ -136,7 +188,8 @@ stylesense/
 ├── src/
 │   ├── make_sample.py   # Phase 1: sample straight from the Kaggle zip
 │   ├── data.py          # loading, train/validation/test split, matrices, baskets
-│   ├── features.py      # Phase 2: ResNet-50 embeddings, colour histograms
+│   ├── features.py      # Phase 2: ResNet-50 embeddings (pretrained or fine-tuned), colour histograms
+│   ├── finetune.py      # extension: re-train layer4 of ResNet-50 on H&M product photos
 │   ├── cluster.py       # Phase 4 helpers: k sweep, knee rule, cluster names
 │   ├── popularity.py    # Phase 5a
 │   ├── segments.py      # Phase 5b
@@ -148,7 +201,7 @@ stylesense/
 │   ├── metrics.py       # precision/recall/MAP/hit rate@k, coverage
 │   ├── run_eval.py      # Phase 8: every recommender on the test weeks
 │   └── viz.py           # plot style and image grids
-├── notebooks/           # 01–07, executed, with outputs
+├── notebooks/           # 01–07 executed with outputs; 08 runs after finetune.py
 ├── app/app.py           # Phase 7: Streamlit app
 ├── artifacts/           # small saved models and lookups used by the app
 ├── outputs/plots/       # every figure (PNG), ready for slides

@@ -40,9 +40,9 @@ SEED = 42
 WINDOW_START = "2020-03-24"   # 6 months before the last date in the data
 TEST_START = "2020-08-26"     # last 4 weeks (2020-08-26 .. 2020-09-22) = test
 VALID_START = "2020-08-19"    # last week of training = validation for tuning
-INDEX_GROUP = "Ladieswear"    # catalogue section kept
-N_ARTICLES = 12_000           # best-selling articles (with an image) kept
-MIN_TRAIN_PURCHASES = 5       # customers need at least this many training purchases
+INDEX_GROUP = "Menswear"      # catalogue section kept
+N_ARTICLES = 5_000            # best-selling articles (with an image) kept
+MIN_TRAIN_PURCHASES = 3       # customers need at least this many training purchases
 MAX_CUSTOMERS = 50_000        # random cap on customers
 IMAGE_SIZE = 224              # images are padded to square, then resized
 
@@ -53,6 +53,14 @@ CNN_WEIGHTS_URL = (
     "v0.1-rsb-weights/resnet50_a1_0-14fe96d1.pth"
 )
 TOP_K = 12                    # recommendations per query / customer
+
+# ---------------------------------------------------------------- fine-tuning (extension)
+# Training images are cached next to the sample (not in the repo).
+FINETUNE_DIR = Path(os.environ.get("STYLESENSE_FINETUNE_DIR", SAMPLE_DIR.parent / "finetune"))
+FINETUNED_WEIGHTS = ARTIFACTS / "resnet50_finetuned_layer4.pt"   # only the re-trained block (~30 MB)
+FT_MIN_PER_CLASS = 50         # product types with fewer training photos are left out
+FT_MAX_PER_CLASS = 1500       # cap so big types (e.g. trousers) don't dominate
+FT_VALID_SHARE = 0.10         # share of product codes held out to measure accuracy
 
 for _p in (ARTIFACTS, PLOTS, RESULTS):
     _p.mkdir(parents=True, exist_ok=True)
