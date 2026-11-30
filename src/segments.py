@@ -59,3 +59,51 @@ def segment_popularity(tx: pd.DataFrame, labels: pd.Series, k=12, last_days=7):
     recent = recent.assign(segment=recent["customer_idx"].map(labels))
     return (recent.groupby("segment")["item_idx"]
             .apply(lambda s: s.value_counts().head(k).index.tolist()).to_dict())
+
+
+# ---------------------------------------------------------------- readable names (used by the app)
+CATEGORY_LABELS = {
+    "share_accessories": "Accessories",
+    "share_garment_lower_body": "Bottoms",
+    "share_garment_upper_body": "Tops",
+    "share_socks_&_tights": "Socks & tights",
+    "share_swimwear": "Swimwear",
+    "share_underwear": "Underwear",
+}
+
+
+def _category(col: str) -> str:
+    return CATEGORY_LABELS.get(col, col.removeprefix("share_").replace("_", " ").capitalize())
+
+
+def segment_names(profiles: pd.DataFrame) -> dict:
+    """Name each segment from its profile (one row per segment, as in segment_profiles.csv).
+
+    Rules, in order: a segment buying at least twice the median number of items is
+    'Frequent big-basket shoppers'; otherwise a product category with >= 40 % of its
+    items names it ('Tops buyers'); otherwise 'Mixed-basket shoppers'."""
+    prof = profiles.set_index("segment") if "segment" in profiles else profiles
+    shares = prof[[c for c in prof.columns if c.startswith("share_")]]
+    heavy = prof["items_bought"] >= 2 * prof["items_bought"].median()
+    names = {}
+    for s in prof.index:
+        top = shares.loc[s].idxmax()
+        if heavy[s]:
+            name = "Frequent big-basket shoppers"
+        elif shares.loc[s, top] >= 0.4:
+            name = f"{_category(top)} buyers"
+        else:
+            name = "Mixed-basket shoppers"
+        names[int(s)] = name if name not in names.values() else f"{name} ({s})"
+    return names
+
+
+def segment_blurb(profiles: pd.DataFrame, segment: int) -> str:
+    """One plain-language line describing a segment."""
+    prof = profiles.set_index("segment") if "segment" in profiles else profiles
+    r = prof.loc[segment]
+    shares = r[[c for c in prof.columns if c.startswith("share_")]]
+    top = shares.idxmax()
+    return (f"{shares[top]:.0%} of their items are {_category(top).lower()} · "
+            f"{r['items_bought']:.1f} items over {r['frequency_baskets']:.1f} shopping trips · "
+            f"{r['online_share']:.0%} online · average age {r['age']:.0f}")

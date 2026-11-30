@@ -97,11 +97,11 @@ streamlit run app\app.py
 - The trained models and lookups it needs are already in `artifacts/` (committed), so it works right after step 2.
 - The first photo upload downloads the ResNet-50 weights (about 100 MB) from GitHub once, into PyTorch's cache.
 
-| Tab | What it shows |
+| Page (top menu) | What it shows |
 | --- | --- |
-| Recommend | Pick a product or upload a photo → "Looks like this", "Goes with this", and a hybrid slider |
-| Product map | Interactive t-SNE map of all 12,000 products, coloured by cluster, product group or colour; cluster galleries |
-| Customer segments | K-Means segment profiles and each segment's top items |
+| Recommend | Pick a product or upload a photo → "Looks like this", "Goes with this", and a hybrid slider; switch between the pretrained and fine-tuned image model |
+| Product map | Interactive t-SNE map of every product, coloured by visual cluster, product group or colour; highlight a cluster to see sample photos |
+| Customer segments | Named K-Means segments (e.g. "Tops buyers"), a heatmap of how they differ, and each segment's best sellers last week |
 | Basket rules | Product-type association rules (searchable), Apriori vs FP-Growth timings |
 | Evaluation | All comparison tables: recommenders, clustering, distance metrics, features, autoencoder |
 | About | How it works |
@@ -175,7 +175,7 @@ python src\run_eval.py
 - `jupyter nbconvert ... --execute --inplace` runs notebook 08 and saves its outputs in the file: training curves, side-by-side neighbours, and the purchase-based comparison.
 - `run_eval.py` re-scores every recommender and adds a "Visual similarity (fine-tuned CNN)" row.
 
-Afterwards the app's sidebar has a switch between the **pretrained** and **fine-tuned** image models. Commit `artifacts/resnet50_finetuned_layer4.pt` (30 MB, only the re-trained block), `embeddings_pca_ft.npy`, `pca_model_ft.joblib`, notebook 08 and `outputs/` so your partner gets it without training.
+Afterwards the app's Recommend page has an **Image model** switch between the **pretrained** and **fine-tuned** models. Commit `artifacts/resnet50_finetuned_layer4.pt` (30 MB, only the re-trained block), `embeddings_pca_ft.npy`, `pca_model_ft.joblib`, notebook 08 and `outputs/` so your partner gets it without training.
 
 ---
 
@@ -202,11 +202,11 @@ stylesense/
 │   ├── run_eval.py      # Phase 8: every recommender on the test weeks
 │   └── viz.py           # plot style and image grids
 ├── notebooks/           # 01–07 executed with outputs; 08 runs after finetune.py
-├── app/app.py           # Phase 7: Streamlit app
+├── app/                 # Phase 7: Streamlit app (app.py = entry + menu, app_pages/ = one file per page)
 ├── artifacts/           # small saved models and lookups used by the app
 ├── outputs/plots/       # every figure (PNG), ready for slides
 ├── outputs/results/     # every table (CSV), ready for the report
-└── docs/                # text shown in the app's About tab
+└── docs/                # text shown in the app's About page
 ```
 
 ## Method in one paragraph

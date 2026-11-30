@@ -13,5 +13,5 @@ mlxtend>=0.23          # Apriori, FP-Growth
 gensim>=4.3            # item2vec (stretch)
 torch>=2.2             # ResNet-50 features, autoencoder (CPU build is fine)
 torchvision>=0.17
-streamlit>=1.48
+streamlit>=1.67      # top-bar menu, persist_state, st.space
 jupyter>=1.0

@@ -1,0 +1,6 @@
+# Read when the app is started with `streamlit run app/app.py` (script-level config).
+
+[theme]
+# Less empty space above the first element (the default leaves a large gap under the header).
+paddingTop = "1.25rem"
+paddingBottom = "2rem"
