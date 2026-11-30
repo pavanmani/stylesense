@@ -1,35 +1,37 @@
 item_idx,purchases,product_group_name,prod_name,article_id
-24,245,Accessories,Sigge Dressed Belt,0337991001
-2291,176,Accessories,Sunglasses Lucas,0733064002
-2698,171,Accessories,Hat Bucket Reno cotton,0762331001
-4160,17,Bags,Bag Morgan crossbody,0845906001
-1122,13,Bags,Weekend Bag Paul PU,0650534001
-4923,8,Bags,Larry crossbodu,0915887001
-3024,21,Garment Full body,Dungarees,0780724001
-3025,3,Garment Full body,Dungarees,0780724002
-3501,2,Garment Full body,HALO Nasa Costume,0803135001
-2214,1703,Garment Lower body,Shorts Slim Midas Zip Fly,0730013002
-1648,1199,Garment Lower body,Sigge Shorts,0687635004
-1518,1177,Garment Lower body,Benny Shorts,0685811001
-1587,3164,Garment Upper body,RONNY REG RN T-SHIRT,0685816002
-1586,2845,Garment Upper body,RONNY REG RN T-SHIRT,0685816001
-1531,1466,Garment Upper body,PETAR SWEATSHIRT,0685813001
-3406,22,Items,Wallet Chain Grommit,0795921001
-3915,107,Nightwear,MARIO 2 PK,0827792002
-948,104,Nightwear,STEVE JERSEY SHORT PRINT,0624901014
-950,98,Nightwear,STEVE JERSEY SHORT PRINT,0624901016
-241,154,Shoes,Nohar Sneaker,0488697026
-203,145,Shoes,Pontus Espadrill.,0475791006
-253,124,Shoes,Flipflop solid,0494094001
-636,1529,Socks & Tights,7pk basic R sneaker socks,0575347003
-639,987,Socks & Tights,7pk basic R sneaker socks,0575347014
-2449,429,Socks & Tights,1pk Sportsock,0742400042
-1464,494,Swimwear,TOM SOLID,0685602005
-1445,363,Swimwear,GREG SOLID,0685600001
-1502,359,Swimwear,BOB SOLID,0685605002
-2766,404,Underwear,Chris 5pk R Basic mid trunks,0764147001
-3346,389,Underwear,Chris 3pk Fancy,0793506015
-2777,287,Underwear,Anthony 6pk basic short trunks,0764488006
-4255,631,Unknown,Shorts Super Soft Slim,0851780003
-4254,603,Unknown,Shorts Super Soft Slim,0851780002
-4253,567,Unknown,Shorts Super Soft Slim,0851780001
+1505,194,Accessories,Ringo hipbelt,0673396002
+81,131,Accessories,Sigge Dressed Belt,0337991001
+19,117,Accessories,Austin basic leather hip belt,0179950001
+1291,8,Bags,Weekend Bag Paul PU,0650534001
+5606,7,Bags,Bag Morgan crossbody,0845906001
+5602,4,Bags,Bag Jimmy Sporty Weekend,0845714001
+5404,368,Garment Full body,Amalia,0841434001
+4487,365,Garment Full body,Nirvana,0817353008
+4483,328,Garment Full body,Nirvana,0817353002
+2441,848,Garment Lower body,Shorts Slim Midas Zip Fly,0730013002
+1697,674,Garment Lower body,Benny Shorts,0685811001
+1822,670,Garment Lower body,Sigge Shorts,0687635004
+1765,1791,Garment Upper body,RONNY REG RN T-SHIRT,0685816002
+1764,1608,Garment Upper body,RONNY REG RN T-SHIRT,0685816001
+1710,844,Garment Upper body,PETAR SWEATSHIRT,0685813001
+6044,28,Items,Classic Penny SS Phone case,0855507001
+6045,24,Items,Classic Penny SS Phone case,0855507002
+3876,16,Items,Wallet Chain Grommit,0795921001
+425,158,Nightwear,Alex Jogger (J),0536139006
+2951,148,Nightwear,Lindsay N-slip (W),0756322001
+4098,137,Nightwear,Bebe Sl-set (J),0806241002
+97,247,Shoes,GLASSIG ESPADRILLE,0349301001
+4709,163,Shoes,Venice wireless fargo,0822344001
+4144,147,Shoes,Marian sandalette,0808028001
+760,796,Socks & Tights,7pk basic R sneaker socks,0575347003
+118,632,Socks & Tights,7p Basic Shaftless,0372860002
+117,613,Socks & Tights,7p Basic Shaftless,0372860001
+928,685,Swimwear,Timeless Midrise Brief,0599580055
+920,674,Swimwear,Timeless Midrise Brief,0599580038
+927,487,Swimwear,Timeless Midrise Brief,0599580052
+242,360,Underwear,Greta Thong Mynta Low 3p,0464297007
+2390,351,Underwear,Kelly 2pk Melbourne push ct,0723469001
+3461,268,Underwear,Charlotte bralette laguna opt2,0780297001
+5825,334,Unknown,Shorts Super Soft Slim,0851780003
+5823,309,Unknown,Shorts Super Soft Slim,0851780001
+5824,306,Unknown,Shorts Super Soft Slim,0851780002

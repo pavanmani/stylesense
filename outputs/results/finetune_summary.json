@@ -47,7 +47,6 @@
   "Ring",
   "Robe",
   "Sandals",
-  "Sarong",
   "Scarf",
   "Shirt",
   "Shorts",
@@ -75,6 +74,6 @@
   "Watch",
   "Wedge"
  ],
- "train_photos": 46719,
- "valid_photos": 5241
+ "train_photos": 45068,
+ "valid_photos": 5047
 }

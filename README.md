@@ -9,7 +9,7 @@ Give StyleSense a product, either picked from the catalogue or uploaded as a pho
 | **Looks like this** | Which products are visually similar? | Pretrained ResNet-50 image embeddings → PCA → cosine nearest neighbours |
 | **Goes with this** | What do customers buy together with it? | Association rules (support, confidence, lift) + item-item collaborative filtering |
 
-Data: [H&M Personalized Fashion Recommendations](https://www.kaggle.com/competitions/h-and-m-personalized-fashion-recommendations) (Kaggle), sampled to **Ladieswear: 12,000 articles with photos, 50,000 customers, 701,969 purchases** from 24 Mar to 22 Sep 2020. The last 4 weeks are the held-out test period.
+Data: [H&M Personalized Fashion Recommendations](https://www.kaggle.com/competitions/h-and-m-personalized-fashion-recommendations) (Kaggle), sampled to a **balanced men's + women's set: 8,000 articles with photos (4,000 Menswear + 4,000 Ladieswear), 50,000 customers (25,000 per side), 484,178 purchases** from 24 Mar to 22 Sep 2020. The last 4 weeks are the held-out test period.
 
 Results and figures for the report and slides: **[RESULTS.md](RESULTS.md)**.
 
@@ -79,11 +79,11 @@ C:\Workspace\
 python src\make_sample.py
 ```
 
-- **What this does overall:** reads the zip directly (no unzipping) and writes the project sample to `C:\Workspace\data\sample\`: three CSV files and 12,000 product images resized to 224 × 224 pixels (about 140 MB).
-- The script keeps 6 months of purchases, the Ladieswear section, the 12,000 best-selling articles that have a photo, and up to 50,000 customers with at least 5 training purchases. Settings live in `config.py`.
+- **What this does overall:** reads the zip directly (no unzipping) and writes the project sample to `C:\Workspace\data\sample\`: three CSV files and 8,000 product images resized to 224 × 224 pixels (about 140 MB).
+- The script keeps 6 months of purchases, the Menswear and Ladieswear sections, the 4,000 best-selling articles with a photo from each, and 25,000 customers per side (whose main section is Men / Women) with at least 3 training purchases. Settings live in `config.py`.
 - It is resumable: if it stops, run it again and it continues. `--skip-images` builds only the tables, and `--images-only` only the images.
 
-**Changing the catalogue section** (for example to Menswear): edit `INDEX_GROUP`, `N_ARTICLES` and `MIN_TRAIN_PURCHASES` in `config.py`, move the old `data\sample` folder aside, then run `make_sample.py` and `run_all.py` again. Old embeddings and fine-tuning files are detected and rebuilt automatically.
+**Changing the catalogue sections** (for example 6,000 articles per side): edit `SECTIONS`, `CUSTOMERS_PER_SECTION` and `MIN_TRAIN_PURCHASES` in `config.py`, move the old `data\sample` folder aside, then run `make_sample.py` and `run_all.py` again. Old embeddings and fine-tuning files are detected and rebuilt automatically.
 
 `config.py` finds the zip and the sample either inside the repo (`stylesense\data\`) or next to it (`..\data\`). Anywhere else, set `STYLESENSE_RAW_ZIP` / `STYLESENSE_SAMPLE_DIR`.
 
@@ -99,11 +99,11 @@ streamlit run app\app.py
 
 | Page (top menu) | What it shows |
 | --- | --- |
-| Recommend | Pick a product or upload a photo → "Looks like this", "Goes with this", and a hybrid slider; switch between the pretrained and fine-tuned image model |
+| Recommend | Pick a product or upload a photo (with a Men / Women / Both filter) → "Looks like this", "Goes with this", and a hybrid slider; switch between the pretrained and fine-tuned image model |
 | Product map | Interactive t-SNE map of every product, coloured by visual cluster, product group or colour; highlight a cluster to see sample photos |
 | Customer segments | Named K-Means segments (e.g. "Tops buyers"), a heatmap of how they differ, and each segment's best sellers last week |
 | Basket rules | Product-type association rules (searchable), Apriori vs FP-Growth timings |
-| Evaluation | All comparison tables: recommenders, clustering, distance metrics, features, autoencoder |
+| Evaluation | All comparison tables, with the recommenders also scored for men's and women's shoppers separately |
 | About | How it works |
 
 ### 4. Re-run the analysis (optional)
@@ -169,7 +169,7 @@ python src\run_eval.py
 - `finetune.py` (no options) does three things, each resumable if interrupted:
     1. **prepare:** chooses the training photos and caches them at 224 px in `..\data\finetune\` (about 10 minutes, about 400 MB)
     2. **train:** 4 epochs, saving a checkpoint after each. On a laptop GPU expect roughly 15–45 minutes; it prints validation accuracy after every epoch.
-    3. **extract:** embeds the 12,000 sample photos with the new weights.
+    3. **extract:** embeds the 8,000 sample photos with the new weights.
 
     If the GPU runs out of memory, add `--batch 32`. If Windows complains about worker processes, add `--workers 0`.
 - `jupyter nbconvert ... --execute --inplace` runs notebook 08 and saves its outputs in the file: training curves, side-by-side neighbours, and the purchase-based comparison.
@@ -211,11 +211,11 @@ stylesense/
 
 ## Method in one paragraph
 
-Each product photo goes through a ResNet-50 pretrained on ImageNet with its classification layer removed, giving 2,048 numbers (no H&M labels used: transfer learning as a feature extractor). PCA reduces them to 128 with no loss in neighbour quality, and cosine nearest neighbours answer "looks like this". K-Means (k = 20) groups the catalogue into visual clusters; agglomerative clustering and DBSCAN are compared against it, and t-SNE draws the map. On the purchase side, a basket is everything one customer bought on one day; Apriori and FP-Growth mine product-type rules, and a sparse co-occurrence count gives "bought together" pairs (with lift) for every article. Item-item cosine similarity and truncated SVD on the customer × article matrix provide collaborative filtering. Every recommender is tuned on the last training week and scored once on the 4 held-out test weeks with precision, recall, MAP and hit rate at 12, plus catalogue coverage.
+Each product photo goes through a ResNet-50 pretrained on ImageNet with its classification layer removed, giving 2,048 numbers (no H&M labels used: transfer learning as a feature extractor). PCA reduces them to 128 with no loss in neighbour quality, and cosine nearest neighbours answer "looks like this". K-Means (k = 17) groups the catalogue into visual clusters; agglomerative clustering and DBSCAN are compared against it, and t-SNE draws the map. On the purchase side, a basket is everything one customer bought on one day; Apriori and FP-Growth mine product-type rules, and a sparse co-occurrence count gives "bought together" pairs (with lift) for every article. Item-item cosine similarity and truncated SVD on the customer × article matrix provide collaborative filtering. Every recommender is tuned on the last training week and scored once on the 4 held-out test weeks with precision, recall, MAP and hit rate at 12, plus catalogue coverage.
 
 ## Notes and limitations
 
 - **Pretrained weights:** `config.CNN_WEIGHTS_URL` points to timm's ImageNet ResNet-50 on GitHub; it loads into torchvision's `resnet50`. Any ImageNet ResNet-50 (for example `torchvision.models.ResNet50_Weights.DEFAULT`) works, but then re-run `features.py` and notebooks 02–04 so the stored embeddings match.
 - **Uploaded photos** are matched against studio catalogue images; phone photos with backgrounds or people match less well.
 - **Prices** in the H&M data are rescaled by H&M, so monetary values are relative, not currency.
-- **Scores are low in absolute terms** (MAP@12 around 0.01). That is normal for this dataset: most customers buy few of 12,000 articles in a 4-week window. Compare models with each other and with the popularity baseline.
+- **Scores are low in absolute terms** (MAP@12 around 0.01). That is normal for this dataset: most customers buy few of 8,000 articles in a 4-week window. Compare models with each other and with the popularity baseline.
