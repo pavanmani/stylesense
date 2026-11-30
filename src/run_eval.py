@@ -90,6 +90,13 @@ def main():
         P.recommend_same(users, P.top_items(tr, k, last_days=days))
     recs["Repurchase (own recent items)"] = P.recommend_repurchase(tr, users, fallback, k)
 
+    # fair baseline: each customer gets the recent best sellers of their own side of the catalogue
+    art_sec = arts["section"].to_numpy()
+    own = {sec: P.top_items(tr[art_sec[tr["item_idx"].to_numpy()] == sec], k, last_days=days or 7)
+           for sec in ("Men", "Women")}
+    cust_sec = D.customer_section()
+    recs["Popularity (own section)"] = {u: own[cust_sec.get(u, "Women")] for u in users}
+
     seg = pd.read_csv(C.ARTIFACTS / "customer_segments.csv", index_col=0)["segment"]
     seg_items = S.segment_popularity(tr, seg, k, last_days=7)
     recs["Segment popularity (K-Means)"] = {u: seg_items[seg.get(u, 0)] for u in users}
@@ -108,7 +115,7 @@ def main():
     recs["Bought together (rules)"] = from_tables(hist, users, [(bt[0], bt[1], 1.0)], fallback, k)
     recs["Visual similarity (CNN)"] = from_tables(hist, users, [(vis_tab[0], vis_tab[1], 1.0)], fallback, k)
     ft = C.ARTIFACTS / "embeddings_pca_ft.npy"
-    if ft.exists():                                   # extension: fine-tuned image model
+    if ft.exists() and np.load(ft, mmap_mode="r").shape[0] == n_items:   # extension: fine-tuned image model (skipped if from an older sample)
         ft_tab = RC.neighbour_table(np.load(ft), n=50)
         recs["Visual similarity (fine-tuned CNN)"] = from_tables(hist, users, [(ft_tab[0], ft_tab[1], 1.0)], fallback, k)
     cf50 = cf.item_neighbours(R, n_neighbours=50)
@@ -132,6 +139,17 @@ def main():
     rows = [M.evaluate(name, r, truth, n_items, k) for name, r in recs.items()]
     df = pd.DataFrame(rows).sort_values(f"map@{k}", ascending=False)
     df.to_csv(C.RESULTS / "recommender_comparison.csv", index=False)
+
+    # the same scores for men's shoppers and women's shoppers separately, so neither side hides behind the other
+    by = []
+    for sec in ("Men", "Women"):
+        group = [u for u in users if cust_sec.get(u) == sec]
+        gt = {u: truth[u] for u in group}
+        for name, r in recs.items():
+            by.append({"shoppers": sec, "n_customers": len(group),
+                       **M.evaluate(name, {u: r[u] for u in group}, gt, n_items, k)})
+    by = pd.DataFrame(by).sort_values(["shoppers", f"map@{k}"], ascending=[True, False])
+    by.to_csv(C.RESULTS / "recommender_comparison_by_section.csv", index=False)
     log("metrics written")
     print(df.round(4).to_string(index=False))
 
@@ -144,6 +162,14 @@ def main():
     ax[0].barh(d["model"], d[f"map@{k}"], color="#4C72B0"); ax[0].set_title(f"MAP@{k} (test weeks)")
     ax[1].barh(d["model"], d["coverage"], color="#55A868"); ax[1].set_title("Catalogue coverage")
     fig.tight_layout(); viz.save(fig, "recommender_comparison")
+
+    piv = by.pivot(index="model", columns="shoppers", values=f"map@{k}").loc[d["model"]]
+    fig, ax = plt.subplots(figsize=(8, 5.5))
+    y = np.arange(len(piv))
+    ax.barh(y - 0.2, piv["Men"], 0.4, label="Men's shoppers", color="#4C72B0")
+    ax.barh(y + 0.2, piv["Women"], 0.4, label="Women's shoppers", color="#DD8452")
+    ax.set_yticks(y); ax.set_yticklabels(piv.index); ax.set_title(f"MAP@{k} by shopper group (test weeks)")
+    ax.legend(); fig.tight_layout(); viz.save(fig, "recommender_comparison_by_section")
 
 
 if __name__ == "__main__":

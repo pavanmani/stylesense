@@ -17,12 +17,19 @@ def articles() -> pd.DataFrame:
     """One row per sampled article; row order = the order used by every embedding file."""
     df = pd.read_csv(C.SAMPLE_DIR / "articles_s.csv", dtype={"article_id": str})
     df["article_id"] = df["article_id"].str.zfill(10)
+    df["section"] = df["index_group_name"].map(C.SECTION_LABELS)     # "Men" / "Women"
     return df.sort_values("article_id").reset_index(drop=True)
 
 
 @lru_cache(maxsize=1)
 def customers() -> pd.DataFrame:
     return pd.read_csv(C.SAMPLE_DIR / "customers_s.csv")
+
+
+def customer_section() -> pd.Series:
+    """customer_idx -> 'Men' / 'Women': the side holding most of the customer's training purchases."""
+    c = customers()
+    return c.set_index("customer_idx")["main_section"]
 
 
 @lru_cache(maxsize=1)

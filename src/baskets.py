@@ -56,7 +56,7 @@ def co_purchase_table(B: sp.csr_matrix, min_count=3, top_n=20):
     """For every item, the items most often in the same basket, ranked by lift.
 
     This is the pairwise (itemset size 2) version of association rules, computed
-    for all 12,000 articles at once with a sparse matrix product.
+    for all 8,000 articles at once with a sparse matrix product.
     Returns a DataFrame: item, other, count, support, confidence, lift.
     """
     n = B.shape[0]

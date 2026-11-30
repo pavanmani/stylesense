@@ -79,6 +79,6 @@ def encode(model, pixels, batch=512):
 
 @torch.inference_mode()
 def reconstruct(model, pixels, batch=256):
-    """Rebuilt images, in batches (all 12,000 at once would need several GB of activations)."""
+    """Rebuilt images, in batches (all 8,000 at once would need several GB of activations)."""
     return np.vstack([model(torch.from_numpy(pixels[s:s + batch]))[0].numpy()
                       for s in range(0, len(pixels), batch)])

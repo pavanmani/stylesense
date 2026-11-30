@@ -11,7 +11,7 @@ import config as C
 
 def kmeans_sweep(X, ks, sample=4000, n_init=4):
     """WCSS (inertia) and silhouette for each k. Silhouette uses a fixed random sample
-    because the exact score needs all pairwise distances (12,000^2)."""
+    because the exact score needs all pairwise distances (8,000^2)."""
     rng = np.random.default_rng(C.SEED)
     idx = rng.choice(len(X), min(sample, len(X)), replace=False)
     rows = []

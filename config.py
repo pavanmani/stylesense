@@ -40,10 +40,15 @@ SEED = 42
 WINDOW_START = "2020-03-24"   # 6 months before the last date in the data
 TEST_START = "2020-08-26"     # last 4 weeks (2020-08-26 .. 2020-09-22) = test
 VALID_START = "2020-08-19"    # last week of training = validation for tuning
-INDEX_GROUP = "Menswear"      # catalogue section kept
-N_ARTICLES = 5_000            # best-selling articles (with an image) kept
+# Catalogue sections kept, with how many best-selling articles (with an image) to keep from each.
+# Equal numbers keep men's and women's products equally represented.
+SECTIONS = {"Menswear": 4_000, "Ladieswear": 4_000}
+SECTION_LABELS = {"Menswear": "Men", "Ladieswear": "Women"}
+INDEX_GROUP = " + ".join(SECTIONS)            # display string only
+N_ARTICLES = sum(SECTIONS.values())
 MIN_TRAIN_PURCHASES = 3       # customers need at least this many training purchases
-MAX_CUSTOMERS = 50_000        # random cap on customers
+CUSTOMERS_PER_SECTION = 25_000   # customers whose main section is Men / Women (equal, so neither dominates)
+MAX_CUSTOMERS = 2 * CUSTOMERS_PER_SECTION
 IMAGE_SIZE = 224              # images are padded to square, then resized
 
 # ---------------------------------------------------------------- models

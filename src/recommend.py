@@ -129,15 +129,22 @@ class StyleSense:
         return normalize(z)[0].astype(np.float32)
 
     def _frame(self, items, scores, label):
-        df = self.arts.loc[items, ["article_id", "prod_name", "product_type_name", "colour_group_name"]].copy()
+        df = self.arts.loc[items, ["article_id", "prod_name", "product_type_name", "colour_group_name", "section"]].copy()
         df[label] = np.round(scores, 3)
         return df.reset_index(drop=True)
 
     # ---------------------------------------------------------------- the two rows
-    def similar_items(self, query, k=8):
-        """'Looks like this': cosine nearest neighbours of the image embedding."""
+    def _section_mask(self, sims, section):
+        """Set the score of every article outside `section` ('Men' / 'Women') to -inf; None keeps all."""
+        if section in ("Men", "Women"):
+            sims = np.where(self.arts["section"].to_numpy() == section, sims, -np.inf)
+        return sims
+
+    def similar_items(self, query, k=8, section=None):
+        """'Looks like this': cosine nearest neighbours of the image embedding.
+        section: 'Men' / 'Women' keeps only that side of the catalogue (default: both)."""
         q = self.embed_query(query)
-        sims = self.emb @ q
+        sims = self._section_mask(self.emb @ q, section)
         if isinstance(query, str):
             sims[self.ids.get_loc(query)] = -np.inf          # don't return the query itself
         top = np.argsort(-sims)[:k]
@@ -170,20 +177,21 @@ class StyleSense:
         if not rows:
             return self._frame([], [], "score").assign(source=[])
         items = [r[0] for r in rows]
-        df = self.arts.loc[items, ["article_id", "prod_name", "product_type_name", "colour_group_name"]].reset_index(drop=True)
+        df = self.arts.loc[items, ["article_id", "prod_name", "product_type_name", "colour_group_name", "section"]].reset_index(drop=True)
         df["source"] = [r[1] for r in rows]
         df["lift"] = np.round([r[2] for r in rows], 1)
         df["score"] = np.round([r[3] for r in rows], 3)
         return df
 
-    def hybrid(self, article_id, alpha=0.5, k=8):
+    def hybrid(self, article_id, alpha=0.5, k=8, section=None):
         """Weighted blend: alpha * visual similarity + (1 - alpha) * co-purchase (CF) similarity."""
         i = self.ids.get_loc(article_id)
-        vis = self.emb @ self.emb[i]
-        vis_top = np.argsort(-vis)[1:101]
+        vis = self._section_mask(self.emb @ self.emb[i], section)
+        vis_top = [j for j in np.argsort(-vis)[:101] if j != i and np.isfinite(vis[j])][:100]
         a = {int(j): float(vis[j]) for j in vis_top}
         idx, sim = self.cf_table
-        b = {int(j): float(s) for j, s in zip(idx[i], sim[i]) if s > 0}
+        keep = (self.arts["section"].to_numpy() == section) if section in ("Men", "Women") else None
+        b = {int(j): float(s) for j, s in zip(idx[i], sim[i]) if s > 0 and (keep is None or keep[j])}
         sc = blend(a, b, alpha)
         sc.pop(i, None)
         items = top_k(sc, k)

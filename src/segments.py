@@ -21,6 +21,9 @@ def customer_features(tx: pd.DataFrame, customers: pd.DataFrame, articles: pd.Da
         "online_share": g["sales_channel_id"].apply(lambda s: (s == 2).mean()),
     })
     feats["avg_basket_size"] = feats["items_bought"] / feats["frequency_baskets"]
+    # which side of the catalogue they shop (1 = only men's items, 0 = only women's)
+    is_men = (articles["section"].to_numpy()[tx["item_idx"].to_numpy()] == "Men")
+    feats["share_menswear"] = pd.Series(is_men, index=tx.index).groupby(tx["customer_idx"]).mean()
 
     # share of items per product group (what they buy, not just how much)
     grp = articles["product_group_name"].to_numpy()[tx["item_idx"].to_numpy()]
@@ -69,6 +72,8 @@ CATEGORY_LABELS = {
     "share_socks_&_tights": "Socks & tights",
     "share_swimwear": "Swimwear",
     "share_underwear": "Underwear",
+    "share_garment_full_body": "Dresses & full-body",
+    "share_menswear": "Men's items",
 }
 
 
@@ -87,13 +92,17 @@ def segment_names(profiles: pd.DataFrame) -> dict:
     heavy = prof["items_bought"] >= 2 * prof["items_bought"].median()
     names = {}
     for s in prof.index:
-        top = shares.loc[s].idxmax()
+        cats = shares.drop(columns=["share_menswear"], errors="ignore")
+        top = cats.loc[s].idxmax()
+        men = prof.loc[s, "share_menswear"] if "share_menswear" in prof else None
+        side = "" if men is None else "Men's " if men >= 0.7 else "Women's " if men <= 0.3 else ""   # in between: both
         if heavy[s]:
-            name = "Frequent big-basket shoppers"
-        elif shares.loc[s, top] >= 0.4:
-            name = f"{_category(top)} buyers"
+            name = f"{side}frequent big-basket shoppers"
+        elif cats.loc[s, top] >= 0.4:
+            name = f"{side}{_category(top).lower()} buyers"
         else:
-            name = "Mixed-basket shoppers"
+            name = f"{side}mixed-basket shoppers"
+        name = name[0].upper() + name[1:]
         names[int(s)] = name if name not in names.values() else f"{name} ({s})"
     return names
 
@@ -102,8 +111,9 @@ def segment_blurb(profiles: pd.DataFrame, segment: int) -> str:
     """One plain-language line describing a segment."""
     prof = profiles.set_index("segment") if "segment" in profiles else profiles
     r = prof.loc[segment]
-    shares = r[[c for c in prof.columns if c.startswith("share_")]]
+    shares = r[[c for c in prof.columns if c.startswith("share_") and c != "share_menswear"]]
     top = shares.idxmax()
-    return (f"{shares[top]:.0%} of their items are {_category(top).lower()} · "
+    side = f"{r['share_menswear']:.0%} men's items · " if "share_menswear" in r else ""
+    return (f"{side}{shares[top]:.0%} of their items are {_category(top).lower()} · "
             f"{r['items_bought']:.1f} items over {r['frequency_baskets']:.1f} shopping trips · "
             f"{r['online_share']:.0%} online · average age {r['age']:.0f}")

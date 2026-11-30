@@ -75,7 +75,7 @@ def product_row(df, badge=None, ncols=8, key="row"):
             if p.exists():
                 st.image(str(p), width="stretch", alt=r.prod_name)
             st.markdown(f"**{r.prod_name}**")
-            st.caption(f"{r.product_type_name} · {r.colour_group_name}")
+            st.caption(f"{r.product_type_name} · {r.colour_group_name} · {r.section}")
             if badge is not None and (b := badge(r)) is not None:
                 label, colour, tip = b
                 st.space("stretch")

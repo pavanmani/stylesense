@@ -14,7 +14,8 @@ cluster_label = {c: f"{c}: {names.get(c, c)}" for c in cluster_ids}
 st.caption("Each dot is one product, placed by t-SNE so that products whose photos look alike sit close together. "
            "No product labels were used to build the map: the clusters come from the images alone.")
 
-COLOUR_BY = {"cluster": "Visual cluster", "product_group_name": "Product group", "colour_group_name": "Colour"}
+COLOUR_BY = {"cluster": "Visual cluster", "section": "Men / Women", "product_group_name": "Product group",
+             "colour_group_name": "Colour"}
 ctl1, ctl2 = st.columns([2, 3], vertical_alignment="bottom")
 colour_by = ctl1.segmented_control("Colour by", list(COLOUR_BY), key="map_colour", default="cluster", required=True,
                                    persist_state="session", format_func=COLOUR_BY.get)
@@ -22,7 +23,7 @@ focus = ctl2.selectbox("Highlight a cluster", cluster_ids, index=None, key="map_
                        format_func=cluster_label.get, placeholder="All clusters",
                        help="Greys out the other products and shows sample photos from this cluster below.")
 
-m = arts[["article_id", "prod_name", "product_type_name", "product_group_name", "colour_group_name"]].copy()
+m = arts[["article_id", "prod_name", "product_type_name", "product_group_name", "colour_group_name", "section"]].copy()
 m["x"], m["y"] = E.tsne[:, 0], E.tsne[:, 1]
 m["cluster"] = [cluster_label[int(c)] for c in labels]
 m["Type"], m["Colour"], m["Cluster"] = m["product_type_name"], m["colour_group_name"], m["cluster"]  # hover text

@@ -10,14 +10,14 @@ What is trained (transfer learning, not training from scratch):
   * re-train layer4 (the last of the four blocks) plus a new classification head
   * task: predict the article's product type (Dress, Socks, Boots, ...) from its photo
 
-No leakage into the project: none of the 12,000 sample articles, and no other colour of the
+No leakage into the project: none of the sample articles, and no other colour of the
 same product (same product_code), is used for training. The head is thrown away afterwards;
 only layer4 is kept, and the 2,048 pooled numbers are used as the new image embedding.
 
 Steps (each resumable; run all three with no arguments):
     python src/finetune.py --prepare      # choose training photos, cache them at 224 px
     python src/finetune.py --train        # fine-tune (GPU strongly recommended)
-    python src/finetune.py --extract      # embed the 12,000 sample photos with the new weights
+    python src/finetune.py --extract      # embed the sample photos with the new weights
     python src/finetune.py --smoke        # 1-minute check that everything runs (tiny data)
 """
 import argparse
@@ -78,7 +78,7 @@ def choose_training_articles(smoke=False):
 
 
 def sample_signature():
-    return f"{C.INDEX_GROUP}|{C.N_ARTICLES}|{C.MIN_TRAIN_PURCHASES}|{C.MAX_CUSTOMERS}|{C.SEED}"
+    return f"{C.SECTIONS}|{C.CUSTOMERS_PER_SECTION}|{C.MIN_TRAIN_PURCHASES}|{C.SEED}"
 
 
 def prepare(smoke=False, workers=4, time_limit=None):

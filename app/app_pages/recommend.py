@@ -23,6 +23,12 @@ with st.container(border=True):
             mode = st.segmented_control(
                 "Search by", ["pick", "upload"], key="mode", default="pick", required=True, persist_state="session",
                 format_func={"pick": ":material/list: Pick a product", "upload": ":material/upload: Upload a photo"}.get)
+            show = st.segmented_control(
+                "Show", ["same", "Men", "Women", "both"], key="show", default="same", required=True,
+                persist_state="session",
+                format_func={"same": "Same section", "Men": "Men", "Women": "Women", "both": "Both"}.get,
+                help="Which side of the catalogue 'Looks like this' and the hybrid may return. "
+                     "'Same section' stays with the query product's own section.")
             variant = st.segmented_control(
                 "Image model for 'Looks like this'", variants, key="variant", required=True, persist_state="session",
                 format_func=U.VARIANT_LABELS.get,
@@ -75,9 +81,15 @@ if query is None:
     st.stop()
 
 # ------------------------------------------------------------------ results
+if show in ("Men", "Women"):
+    section = show
+elif show == "same" and isinstance(query, str):
+    section = arts.loc[E.ids.get_loc(query), "section"]
+else:
+    section = None          # "Both", or an uploaded photo (no known section)
 with st.spinner("Finding similar products..."):
     try:
-        sim = E.similar_items(query, k=K)
+        sim = E.similar_items(query, k=K, section=section)
     except Exception as exc:  # noqa: BLE001  (torch or weights missing for uploads)
         st.error(str(exc), title="Could not embed the photo")
         st.stop()
@@ -102,4 +114,4 @@ U.product_row(gw, U.goes_with_badge, ncols=K)
 with st.expander("Hybrid: blend both signals", icon=":material/tune:"):
     alpha = st.slider("Weight on visual similarity", 0.0, 1.0, 0.5, 0.05,
                       help="1 = only looks, 0 = only co-purchase behaviour")
-    U.product_row(E.hybrid(anchor, alpha=alpha, k=K), U.hybrid_badge, ncols=K)
+    U.product_row(E.hybrid(anchor, alpha=alpha, k=K, section=section), U.hybrid_badge, ncols=K)

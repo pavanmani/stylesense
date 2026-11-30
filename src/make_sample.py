@@ -2,10 +2,10 @@
 
 Reads the zip without unzipping it (saves ~30 GB of disk), then:
   1. keeps 6 months of transactions (config.WINDOW_START onwards)
-  2. keeps one catalogue section (config.INDEX_GROUP)
-  3. keeps the N_ARTICLES best-selling articles that have an image
-  4. keeps customers with >= MIN_TRAIN_PURCHASES purchases before the test period,
-     capped at MAX_CUSTOMERS by random sampling
+  2. keeps the catalogue sections in config.SECTIONS (Menswear + Ladieswear)
+  3. keeps the best-selling articles with an image, the same number per section
+  4. keeps customers with >= MIN_TRAIN_PURCHASES purchases before the test period, the same
+     number whose main section is Men and Women (CUSTOMERS_PER_SECTION each, random sample)
   5. pads each kept image to a square and resizes it to IMAGE_SIZE pixels
 
 Writes data/sample/{articles_s,customers_s,transactions_s}.csv and data/sample/images/.
@@ -126,21 +126,39 @@ def main():
 
     log("Reading articles")
     arts = load_articles(z)
-    section = arts[(arts["index_group_name"] == C.INDEX_GROUP) & arts["has_image"]]
+    section = arts[arts["index_group_name"].isin(C.SECTIONS) & arts["has_image"]]
     log(f"  {len(arts):,} articles in total; {len(section):,} in {C.INDEX_GROUP} with an image")
 
     log(f"Reading transactions from {C.WINDOW_START} (chunked)")
     tx = load_window_transactions(z, set(section["article_id"]))
     log(f"  {len(tx):,} transactions in window for this section")
 
-    top = tx["article_id"].value_counts().head(C.N_ARTICLES).index
-    tx = tx[tx["article_id"].isin(top)]
+    # best sellers per section, the same number from each
+    sec_of = section.set_index("article_id")["index_group_name"]
+    sales = tx["article_id"].value_counts()
+    top = pd.Index([])
+    for name, n in C.SECTIONS.items():
+        ids = sales[sales.index.isin(sec_of.index[sec_of == name])].head(n).index
+        log(f"  {name}: {len(ids):,} best-selling articles kept")
+        top = top.append(ids)
+    tx = tx[tx["article_id"].isin(set(top))].copy()
 
-    train_counts = tx.loc[tx["t_dat"] < C.TEST_START, "customer_id"].value_counts()
-    eligible = train_counts[train_counts >= C.MIN_TRAIN_PURCHASES].index.to_numpy()
-    log(f"  {len(eligible):,} customers with >= {C.MIN_TRAIN_PURCHASES} training purchases")
-    if len(eligible) > C.MAX_CUSTOMERS:
-        eligible = rng.choice(eligible, C.MAX_CUSTOMERS, replace=False)
+    # a customer's main section = the side holding most of their training purchases
+    first = C.SECTION_LABELS[next(iter(C.SECTIONS))]      # "Men" (Menswear is listed first)
+    second = C.SECTION_LABELS[list(C.SECTIONS)[1]]        # "Women"
+    train = tx[tx["t_dat"] < C.TEST_START]
+    first_share = (train["article_id"].map(sec_of) == next(iter(C.SECTIONS))).groupby(train["customer_id"]).mean()
+    n_train = train["customer_id"].value_counts()
+    ok = n_train[n_train >= C.MIN_TRAIN_PURCHASES].index
+    main = pd.Series(np.where(first_share.loc[ok] >= 0.5, first, second), index=ok)
+    eligible = []
+    for label in (first, second):
+        ids = main.index[main == label].to_numpy()
+        log(f"  {len(ids):,} {label} customers with >= {C.MIN_TRAIN_PURCHASES} training purchases")
+        if len(ids) > C.CUSTOMERS_PER_SECTION:
+            ids = rng.choice(ids, C.CUSTOMERS_PER_SECTION, replace=False)
+        eligible.append(ids)
+    eligible = np.concatenate(eligible)
     tx = tx[tx["customer_id"].isin(set(eligible))].copy()
 
     # short integer customer ids keep the files small
@@ -154,12 +172,15 @@ def main():
     cust = pd.read_csv(z.open("customers.csv"))
     cust = cust[cust["customer_id"].isin(set(cust_ids))].copy()
     cust["customer_idx"] = cust_ids.get_indexer(cust["customer_id"])
+    cust["main_section"] = cust["customer_id"].map(main)
     cust = cust.drop(columns=["customer_id", "postal_code"]).sort_values("customer_idx")
     cust.to_csv(C.SAMPLE_DIR / "customers_s.csv", index=False)
 
     kept = arts[arts["article_id"].isin(set(top))].drop(columns=["has_image"])
     kept.to_csv(C.SAMPLE_DIR / "articles_s.csv", index=False)
 
+    for label in (first, second):
+        log(f"  {label}: {(cust['main_section'] == label).sum():,} customers")
     log(f"Sample: {len(kept):,} articles, {len(cust):,} customers, {len(tx):,} transactions "
         f"({(tx['split'] == 'train').sum():,} train / {(tx['split'] == 'test').sum():,} test)")
 
