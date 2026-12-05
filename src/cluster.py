@@ -46,8 +46,8 @@ def name_clusters(labels, articles: pd.DataFrame):
         col = g["perceived_colour_master_name"].value_counts(normalize=True)
         look = g["graphical_appearance_name"].value_counts(normalize=True)
         not_solid = 1 - look.get("Solid", 0.0)
-        if col.iloc[0] >= 0.4:
-            colour = col.index[0]
+        if col.iloc[0] >= 0.4:              # 40%+ share one colour: say "mostly", it is not all of them
+            colour = f"Mostly {col.index[0].lower()}"
         elif not_solid >= 0.6:
             colour = "Patterned"            # prints, stripes, checks etc. dominate
         else:

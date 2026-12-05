@@ -24,6 +24,7 @@ focus = ctl2.selectbox("Highlight a cluster", cluster_ids, index=None, key="map_
                        help="Greys out the other products and shows sample photos from this cluster below.")
 
 m = arts[["article_id", "prod_name", "product_type_name", "product_group_name", "colour_group_name", "section"]].copy()
+m["prod_name"] = m["prod_name"].map(U.display_name)
 m["x"], m["y"] = E.tsne[:, 0], E.tsne[:, 1]
 m["cluster"] = [cluster_label[int(c)] for c in labels]
 m["Type"], m["Colour"], m["Cluster"] = m["product_type_name"], m["colour_group_name"], m["cluster"]  # hover text

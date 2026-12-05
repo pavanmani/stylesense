@@ -67,7 +67,22 @@ else:
     U.product_row(arts.loc[best.get(s, [])].reset_index(drop=True), ncols=8)
 
 with st.expander("Model details", icon=":material/science:"):
-    st.dataframe(prof.rename(index=names), width="stretch", alt="Segment profile table")
+    NUM = st.column_config.NumberColumn
+    pct = {c: NUM(f"Share: {S._category(c).lower()}", format="percent") for c in prof.columns if c.startswith("share_")}
+    shown = ["customers", "recency_days", "frequency_baskets", "items_bought", "avg_basket_size", "online_share",
+             "age"] + list(pct)
+    st.caption("Each segment's average customer. Spend and price are left out: the dataset only has them rescaled, "
+               "so they have no real units.")
+    st.dataframe(prof.loc[order, [c for c in shown if c in prof.columns]].rename(index=names), width="stretch",
+                 alt="Segment profile table", column_config={
+                     "_index": st.column_config.TextColumn("Segment"),
+                     "customers": NUM("Customers", format="localized"),
+                     "recency_days": NUM("Days since last purchase", format="%.0f"),
+                     "frequency_baskets": NUM("Shopping trips", format="%.1f"),
+                     "items_bought": NUM("Items bought", format="%.1f"),
+                     "avg_basket_size": NUM("Items per trip", format="%.1f"),
+                     "online_share": NUM("Bought online", format="percent"),
+                     "age": NUM("Age", format="%.0f")} | pct)
     c1, c2 = st.columns(2)
     with c1:
         U.show_plot("segments_pca", "Segments on the first two principal components")

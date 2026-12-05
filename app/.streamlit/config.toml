@@ -4,6 +4,10 @@
 # the garment photos and the product map. Light and dark are both defined, so the
 # appearance toggle in Settings stays available.
 
+[client]
+# Hide Deploy and the developer items for demos; the ⋮ menu keeps Settings (light / dark).
+toolbarMode = "viewer"
+
 [theme]
 # Less empty space above the first element (the default leaves a large gap under the header).
 paddingTop = "1.25rem"

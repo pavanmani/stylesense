@@ -54,7 +54,7 @@ with st.container(border=True):
             subset = arts[arts["product_type_name"] == st.session_state.ptype]
             if st.session_state.get("pick") not in set(subset["article_id"]):
                 st.session_state.pick = subset["article_id"].iloc[0]
-            label = dict(zip(subset["article_id"], subset["prod_name"] + " · " + subset["colour_group_name"]))
+            label = dict(zip(subset["article_id"], subset["prod_name"].map(U.display_name) + " · " + subset["colour_group_name"]))
 
             type_col, prod_col, btn_col = st.columns([2, 4, 1.2], vertical_alignment="bottom")
             type_col.selectbox("Product type", types, key="ptype", on_change=first_of_type, persist_state="session")
@@ -105,7 +105,7 @@ st.caption("Nearest neighbours by cosine similarity of ResNet-50 image embedding
 U.product_row(sim, U.similarity_badge, ncols=K)
 
 st.subheader("Goes with this", anchor=False)
-note = "" if anchor == query else f" Shown for the top visual match, {arts.loc[E.ids.get_loc(anchor), 'prod_name']}."
+note = "" if anchor == query else f" Shown for the top visual match, {U.display_name(arts.loc[E.ids.get_loc(anchor), 'prod_name'])}."
 st.caption("Bought in the same basket (ranked by lift), then customers-who-bought-this-also-bought "
            f"(item-item collaborative filtering).{note}")
 gw = E.goes_with(anchor, k=K, exclude=E.ids.get_indexer(sim["article_id"]))

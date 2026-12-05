@@ -1,0 +1,10 @@
+# Store text files with LF in the repo; Git converts to the platform style on checkout.
+* text=auto
+
+# Binary artifacts and outputs
+*.png binary
+*.pt binary
+*.npy binary
+*.joblib binary
+*.parquet binary
+*.zip binary

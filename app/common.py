@@ -62,6 +62,11 @@ def segment_bestsellers(k=8, last_days=7):
 
 
 # ------------------------------------------------------------------ product cards
+def display_name(name):
+    """H&M writes some names in capitals ("TORI DRESS"); show those in title case like the rest."""
+    return name.title() if name.isupper() else name
+
+
 def product_row(df, badge=None, ncols=8, key="row"):
     """Equal-height product cards (image, name, type · colour, optional badge).
 
@@ -73,8 +78,8 @@ def product_row(df, badge=None, ncols=8, key="row"):
         with col.container(border=True, height="stretch", gap="small"):
             p = D.image_path(r.article_id)
             if p.exists():
-                st.image(str(p), width="stretch", alt=r.prod_name)
-            st.markdown(f"**{r.prod_name}**")
+                st.image(str(p), width="stretch", alt=display_name(r.prod_name))
+            st.markdown(f"**{display_name(r.prod_name)}**")
             st.caption(f"{r.product_type_name} · {r.colour_group_name} · {r.section}")
             if badge is not None and (b := badge(r)) is not None:
                 label, colour, tip = b
