@@ -83,17 +83,64 @@ def product_row(df, badge=None, ncols=8, key="row"):
 
 
 def similarity_badge(r):
-    return (f"Similarity {r.visual_similarity:.2f}", "blue",
+    return (f"Similarity {r.visual_similarity:.2f}", "gray",
             "Cosine similarity of the image embeddings: 1 means identical, 0 means unrelated.")
 
 
 def goes_with_badge(r):
+    # The one accented badge: a same-basket rule is the strongest signal on the page.
     if r.source == "bought together":
-        return (f"Bought together · lift {r.lift:.1f}", "green",
+        return (f"Bought together · lift {r.lift:.1f}", "primary",
                 "Often in the same basket. Lift = how many times more often than by chance.")
-    return (f"Also bought · {r.score:.2f}", "violet",
+    return (f"Also bought · {r.score:.2f}", "gray",
             "Customers who bought this also bought it (item-item collaborative filtering, cosine).")
 
 
 def hybrid_badge(r):
-    return f"Score {r.hybrid_score:.2f}", "orange", "Blend of visual similarity and co-purchase score."
+    return f"Score {r.hybrid_score:.2f}", "gray", "Blend of visual similarity and co-purchase score."
+
+
+# ------------------------------------------------------------------ chart colours
+def is_dark():
+    return st.context.theme.type == "dark"
+
+
+# Same fabric-dye palettes as chartCategoricalColors in .streamlit/config.toml (Plotly needs them explicitly
+# when a colour map is passed).
+DYES = {"light": ["#3b5b92", "#b5452f", "#c8962e", "#6f7d3a", "#2f8a86", "#7d4a77",
+                  "#c06a3a", "#8c2f45", "#93a77f", "#b08a5e", "#3a3836", "#c97f8f"],
+        "dark": ["#7f9ccc", "#d9765f", "#dcb258", "#a3b169", "#5fb5b0", "#b07fa9",
+                 "#de9466", "#c9677f", "#b5c7a2", "#ccab82", "#a8a39b", "#e0a3b0"]}
+
+
+def dye_palette():
+    return DYES["dark" if is_dark() else "light"]
+
+
+def muted_grey():
+    """Colour for de-emphasised points (e.g. clusters other than the highlighted one)."""
+    return "#3a3835" if is_dark() else "#d6d3ce"
+
+
+def diverging_scale():
+    """Indigo (below average) to madder (above average), with a neutral middle for the theme."""
+    mid = "#2a2825" if is_dark() else "#f2f0ec"
+    return [[0, "#3b5b92"], [0.5, mid], [1, "#b5452f"]]
+
+
+# H&M colour_group_name -> the garment's actual colour, so the product map can draw each dot in its own colour.
+GARMENT_COLOURS = {
+    "Black": "#1c1c1c", "White": "#f7f7f5", "Off White": "#efebe2", "Transparent": "#dcdcdc",
+    "Light Grey": "#c8c8c8", "Grey": "#8c8c8c", "Dark Grey": "#4a4a4a", "Silver": "#b8bcc2",
+    "Light Beige": "#e6dcc8", "Beige": "#d4c3a3", "Dark Beige": "#b39f7e", "Greyish Beige": "#b5aa98",
+    "Yellowish Brown": "#9c6b30", "Bronze/Copper": "#a0613a", "Gold": "#c9a646",
+    "Light Yellow": "#f3e6a0", "Yellow": "#e8c83a", "Dark Yellow": "#b8961c", "Other Yellow": "#d9b93a",
+    "Light Orange": "#f2b27a", "Orange": "#e07b2a", "Dark Orange": "#c4561c", "Other Orange": "#d9823a",
+    "Light Red": "#e07a72", "Red": "#c0302b", "Dark Red": "#7a1f24", "Other Red": "#b8403a",
+    "Light Pink": "#f2c4cc", "Pink": "#e48aa0", "Dark Pink": "#b0476a", "Other Pink": "#d98aa8",
+    "Light Purple": "#c3a8d8", "Purple": "#7a4a9a", "Dark Purple": "#4b2a5e", "Other Purple": "#8a5aa0",
+    "Light Blue": "#a9c4e0", "Blue": "#3d6bb3", "Dark Blue": "#1f2f55", "Other Blue": "#4a6fa0",
+    "Light Turquoise": "#9fd8d2", "Turquoise": "#3fb0ac", "Dark Turquoise": "#1f6f6c",
+    "Light Green": "#a8cf9a", "Green": "#4f8f4a", "Dark Green": "#2f4f3a", "Other Green": "#6a9a5a",
+    "Greenish Khaki": "#8a8a5c", "Other": "#9a9a9a",
+}

@@ -106,14 +106,3 @@ def segment_names(profiles: pd.DataFrame) -> dict:
         names[int(s)] = name if name not in names.values() else f"{name} ({s})"
     return names
 
-
-def segment_blurb(profiles: pd.DataFrame, segment: int) -> str:
-    """One plain-language line describing a segment."""
-    prof = profiles.set_index("segment") if "segment" in profiles else profiles
-    r = prof.loc[segment]
-    shares = r[[c for c in prof.columns if c.startswith("share_") and c != "share_menswear"]]
-    top = shares.idxmax()
-    side = f"{r['share_menswear']:.0%} men's items · " if "share_menswear" in r else ""
-    return (f"{side}{shares[top]:.0%} of their items are {_category(top).lower()} · "
-            f"{r['items_bought']:.1f} items over {r['frequency_baskets']:.1f} shopping trips · "
-            f"{r['online_share']:.0%} online · average age {r['age']:.0f}")

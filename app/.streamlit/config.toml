@@ -1,6 +1,47 @@
 # Read when the app is started with `streamlit run app/app.py` (script-level config).
+#
+# Look: a lookbook page. Ink type and quiet neutral surfaces, so the colour comes from
+# the garment photos and the product map. Light and dark are both defined, so the
+# appearance toggle in Settings stays available.
 
 [theme]
 # Less empty space above the first element (the default leaves a large gap under the header).
 paddingTop = "1.25rem"
 paddingBottom = "2rem"
+
+font = "Inter:https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap"
+headingFont = "Newsreader:https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,500&display=swap"
+codeFont = "'JetBrains Mono':https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&display=swap"
+baseFontSize = 14
+# Hierarchy from size, not weight: serif headings at 500 throughout.
+headingFontSizes = ["2.25rem", "1.75rem", "1.625rem", "1.125rem", "1rem", "0.875rem"]
+headingFontWeights = [500, 500, 500, 500, 500, 500]
+baseRadius = "8px"
+buttonRadius = "8px"
+
+[theme.light]
+primaryColor = "#1f1b16"              # ink: selections, focus, the one strong badge
+backgroundColor = "#ffffff"
+secondaryBackgroundColor = "#f5f4f2"  # studio grey, close to the product photos' backdrop
+textColor = "#1f1b16"
+linkColor = "#1f1b16"
+borderColor = "#e6e4e0"
+dataframeHeaderBackgroundColor = "#f5f4f2"
+# Fabric dyes: indigo, madder, ochre, olive, teal, plum, rust, burgundy, sage, camel, charcoal, rose.
+chartCategoricalColors = ["#3b5b92", "#b5452f", "#c8962e", "#6f7d3a", "#2f8a86", "#7d4a77",
+                          "#c06a3a", "#8c2f45", "#93a77f", "#b08a5e", "#3a3836", "#c97f8f"]
+chartDivergingColors = ["#2c4775", "#3b5b92", "#6f8bb8", "#a7b8d4", "#dcdfe6",
+                        "#ecd9d3", "#d9a596", "#c6735e", "#b5452f", "#8e3423"]
+
+[theme.dark]
+primaryColor = "#ece8e1"              # off-white from the ramp on dark
+backgroundColor = "#161513"
+secondaryBackgroundColor = "#211f1c"
+textColor = "#ece8e1"
+linkColor = "#ece8e1"
+borderColor = "#2f2d29"
+dataframeHeaderBackgroundColor = "#211f1c"
+chartCategoricalColors = ["#7f9ccc", "#d9765f", "#dcb258", "#a3b169", "#5fb5b0", "#b07fa9",
+                          "#de9466", "#c9677f", "#b5c7a2", "#ccab82", "#a8a39b", "#e0a3b0"]
+chartDivergingColors = ["#4a6aa3", "#5f7fb5", "#7f9ccc", "#9fb3d6", "#3a3a3f",
+                        "#4a3a36", "#c98b7a", "#d9765f", "#e0624a", "#ec806b"]

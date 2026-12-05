@@ -19,7 +19,7 @@ import config as C
 import common as U
 
 st.set_page_config(page_title="StyleSense", page_icon=":material/checkroom:", layout="wide")
-st.logo(str(APP / "static" / "logo.svg"), size="large")
+st.logo(str(APP / "static" / ("logo_dark.svg" if st.context.theme.type == "dark" else "logo.svg")), size="large")
 
 if not (C.ARTIFACTS / "embeddings_pca.npy").exists():
     st.error("Run the notebooks in order (see README) or pull them from the repo.", title="Artifacts are missing")

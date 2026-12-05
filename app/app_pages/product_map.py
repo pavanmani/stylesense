@@ -35,20 +35,26 @@ if colour_by == "cluster":
     order = [cluster_label[c] for c in cluster_ids]
 else:  # largest groups first, so the legend reads top-down by size
     order = m.loc[m[colour_by] != OTHER, colour_by].value_counts().index.tolist()
-palette = px.colors.qualitative.Dark24 + px.colors.qualitative.Light24
-colour_map = {g: palette[i % len(palette)] for i, g in enumerate(order)} | {OTHER: "#C9CCD3"}
+if colour_by == "colour_group_name":    # each dot in the garment's own colour
+    colour_map = {g: U.GARMENT_COLOURS.get(g, "#9a9a9a") for g in order}
+else:
+    palette = U.dye_palette()
+    colour_map = {g: palette[i % len(palette)] for i, g in enumerate(order)}
+colour_map[OTHER] = U.muted_grey()
 order = ([OTHER] if focus is not None else []) + order          # grey layer drawn first, underneath
 
 fig = px.scatter(m, x="x", y="y", color=colour_by, category_orders={colour_by: order},
                  color_discrete_map=colour_map, render_mode="webgl", height=640,
                  hover_name="prod_name",
                  hover_data={"Type": True, "Colour": True, "Cluster": True, "x": False, "y": False, colour_by: False})
-fig.update_traces(marker=dict(size=5, opacity=0.8))
+fig.update_traces(marker=dict(size=5, opacity=0.85))
+if colour_by == "colour_group_name":    # a hairline keeps white garments visible on light, black on dark
+    fig.update_traces(marker_line=dict(width=0.5, color="rgba(128,128,128,0.55)"))
 fig.for_each_trace(lambda t: t.update(marker_opacity=0.35, hoverinfo="skip", hovertemplate=None)
                    if t.name == OTHER else None)
 fig.update_layout(
     xaxis_visible=False, yaxis_visible=False, margin=dict(l=0, r=0, t=10, b=0),
-    legend=dict(title=dict(text=f"<b>{COLOUR_BY[colour_by]}</b>", font=dict(size=15)), font=dict(size=14),
+    legend=dict(title=dict(text=COLOUR_BY[colour_by], font=dict(size=15)), font=dict(size=14),
                 itemsizing="constant", tracegroupgap=2, bgcolor="rgba(0,0,0,0)"),
     hoverlabel=dict(font_size=13))
 st.plotly_chart(fig, width="stretch", alt=f"t-SNE map of {len(m):,} products coloured by {COLOUR_BY[colour_by].lower()}")
