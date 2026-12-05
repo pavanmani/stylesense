@@ -10,7 +10,7 @@ The last 4 weeks are held out as the test period. Scores are reported for men's 
 2. PCA reduces them to 128 numbers with almost no loss in neighbour quality.
 3. Cosine nearest neighbours give the visually similar products. An uploaded photo goes through the same two steps.
 4. A **Show** filter keeps results to the query product's own section (default), men's, women's or both.
-5. K-Means (k = 17) groups the catalogue into visual clusters; t-SNE draws the product map.
+5. K-Means (k = 12) groups the catalogue into visual clusters; t-SNE draws the product map.
 
 **"Goes with this" (transaction track).**
 1. A basket is everything one customer bought on one day.

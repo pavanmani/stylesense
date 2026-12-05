@@ -104,11 +104,27 @@ def run(variant="pretrained", time_limit=None, batch=32, article_ids=None, out=N
     out_cnn = Path(out) if out else C.ARTIFACTS / OUT_FILE[variant]
     part = out_cnn.with_suffix(".partial.npy")
 
-    def stale(path):
-        """An output from a different sample (e.g. after changing INDEX_GROUP) has the wrong row count."""
-        if path.exists() and np.load(path, mmap_mode="r").shape[0] != len(ids):
+    fp = D.fingerprint(ids)
+
+    def tag(path):
+        """Sidecar file recording which articles `path` was computed for."""
+        return path.with_name(path.stem + ".ids_sha1.txt")
+
+    def save(path, arr):
+        np.save(path, arr)
+        tag(path).write_text(fp)
+
+    def stale(path, partial=False):
+        """Delete an output computed for a different article list (same size or not)."""
+        if not path.exists():
+            return False
+        n = np.load(path, mmap_mode="r").shape[0]
+        wrong_rows = n > len(ids) if partial else n != len(ids)
+        wrong_ids = not tag(path).exists() or tag(path).read_text() != fp
+        if wrong_rows or wrong_ids:
             print(f"{path.name} is from a different sample: recomputing", flush=True)
             path.unlink()
+            tag(path).unlink(missing_ok=True)
             return True
         return False
 
@@ -117,12 +133,11 @@ def run(variant="pretrained", time_limit=None, batch=32, article_ids=None, out=N
         stale(out_col)
         if not out_col.exists():
             col = np.stack([colour_histogram(Image.open(D.image_path(a))) for a in ids])
-            np.save(out_col, col)
+            save(out_col, col)
             print(f"colour histograms: {col.shape}", flush=True)
 
     stale(out_cnn)
-    if part.exists() and np.load(part, mmap_mode="r").shape[0] > len(ids):
-        part.unlink()
+    stale(part, partial=True)
     if out_cnn.exists():
         print(f"{out_cnn.name} already done")
         return True
@@ -131,17 +146,18 @@ def run(variant="pretrained", time_limit=None, batch=32, article_ids=None, out=N
     print(f"{variant} CNN on {device()}", flush=True)
     for s in range(len(feats), len(ids), batch):
         if time_limit and time.time() - start > time_limit:
-            np.save(part, feats)
+            save(part, feats)
             print(f"stopped at {len(feats)} / {len(ids)}; run again to continue", flush=True)
             return False
         imgs = [Image.open(D.image_path(a)) for a in ids[s:s + batch]]
         feats = np.vstack([feats, embed_images(imgs, variant).astype(np.float32)])
         if (s // batch) % 20 == 0:
             print(f"{len(feats)} / {len(ids)} images", flush=True)
-            np.save(part, feats)
-    np.save(out_cnn, feats)
+            save(part, feats)
+    save(out_cnn, feats)
     if part.exists():
         part.unlink()
+        tag(part).unlink(missing_ok=True)
     print(f"{variant} CNN embeddings: {feats.shape} -> {out_cnn.name}", flush=True)
     return True
 

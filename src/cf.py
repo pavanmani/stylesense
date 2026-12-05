@@ -11,7 +11,7 @@ def item_neighbours(R: sp.csr_matrix, n_neighbours=50, batch=2000):
     """Cosine similarity between item columns of the user-item matrix R.
 
     Returns (idx, sim): for each item, its n_neighbours most similar other items.
-    Computed in batches so the full 12k x 12k matrix is never held at once.
+    Computed in batches so the full item x item matrix is never held at once.
     """
     Xn = normalize(R.T.tocsr().astype(np.float32), axis=1)     # items x users, unit rows
     n = Xn.shape[0]

@@ -21,6 +21,19 @@ def articles() -> pd.DataFrame:
     return df.sort_values("article_id").reset_index(drop=True)
 
 
+def fingerprint(article_ids, product_codes=()) -> str:
+    """Short hash of a list of articles (and their product codes): changes whenever the catalogue does,
+    even when the number of articles stays the same."""
+    import hashlib
+    key = "|".join(map(str, article_ids)) + "#" + "|".join(map(str, product_codes))
+    return hashlib.sha1(key.encode()).hexdigest()[:16]
+
+
+def sample_fingerprint() -> str:
+    a = articles()
+    return fingerprint(a["article_id"], a["product_code"])
+
+
 @lru_cache(maxsize=1)
 def customers() -> pd.DataFrame:
     return pd.read_csv(C.SAMPLE_DIR / "customers_s.csv")

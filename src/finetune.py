@@ -77,23 +77,34 @@ def choose_training_articles(smoke=False):
     return out, names
 
 
+SIGNATURE = "sample_signature.txt"
+
+
 def sample_signature():
-    return f"{C.SECTIONS}|{C.CUSTOMERS_PER_SECTION}|{C.MIN_TRAIN_PURCHASES}|{C.SEED}"
+    """Settings plus a hash of the sample's article ids and product codes, so any change to the
+    sample (even one with the same settings and size) is detected."""
+    return (f"{C.SECTIONS}|{C.CUSTOMERS_PER_SECTION}|{C.MIN_TRAIN_PURCHASES}|{C.SEED}"
+            f"|articles:{D.sample_fingerprint()}")
+
+
+def signature_matches():
+    p = C.FINETUNE_DIR / SIGNATURE
+    return p.exists() and p.read_text() == sample_signature()
 
 
 def prepare(smoke=False, workers=4, time_limit=None):
     C.FINETUNE_DIR.mkdir(parents=True, exist_ok=True)
     lab_path = C.FINETUNE_DIR / LABELS
-    sig_path = C.FINETUNE_DIR / "sample_signature.txt"
-    if lab_path.exists() and not smoke and (not sig_path.exists() or sig_path.read_text() != sample_signature()):
-        # the sample changed (e.g. Ladieswear -> Menswear): the excluded articles differ, so start over
-        log("sample settings changed since the last run: rebuilding the training set")
-        lab_path.unlink()
-        for old in [C.FINETUNE_DIR / CKPT, C.FINETUNED_WEIGHTS, C.ARTIFACTS / "embeddings_resnet_ft.npy"]:
-            if old.exists():
-                old.unlink()
-    if not smoke:
-        sig_path.write_text(sample_signature())
+    if not smoke and not signature_matches():
+        # the sample changed: the excluded articles differ, so the training set, checkpoint and
+        # fine-tuned weights all start over. Cached 224-px photos are kept and reused.
+        stale = [p for p in [lab_path, C.FINETUNE_DIR / CKPT, C.FINETUNED_WEIGHTS,
+                             C.ARTIFACTS / "embeddings_resnet_ft.npy"] if p.exists()]
+        if stale:
+            log("the sample changed since the last run: rebuilding the training set and re-training")
+        for old in stale:
+            old.unlink()
+        (C.FINETUNE_DIR / SIGNATURE).write_text(sample_signature())
     if lab_path.exists():
         labels = pd.read_csv(lab_path, dtype={"article_id": str})
     else:
@@ -163,6 +174,9 @@ def loaders(labels, batch, workers):
 def train(epochs=4, batch=64, workers=4, smoke=False):
     import torch
 
+    if not smoke and not signature_matches():
+        raise SystemExit("The training set was built for a different sample. Run "
+                         "`python src/finetune.py --prepare` first.")
     labels = pd.read_csv(C.FINETUNE_DIR / LABELS, dtype={"article_id": str})
     names = labels.drop_duplicates("label_idx").sort_values("label_idx")["label"].tolist()
     dev = F.device()

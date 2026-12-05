@@ -3,7 +3,8 @@
 Reads the zip without unzipping it (saves ~30 GB of disk), then:
   1. keeps 6 months of transactions (config.WINDOW_START onwards)
   2. keeps the catalogue sections in config.SECTIONS (Menswear + Ladieswear)
-  3. keeps the best-selling articles with an image, the same number per section
+  3. keeps the best-selling articles with an image (ranked on training weeks only), the same
+     number per section
   4. keeps customers with >= MIN_TRAIN_PURCHASES purchases before the test period, the same
      number whose main section is Men and Women (CUSTOMERS_PER_SECTION each, random sample)
   5. pads each kept image to a square and resizes it to IMAGE_SIZE pixels
@@ -133,9 +134,11 @@ def main():
     tx = load_window_transactions(z, set(section["article_id"]))
     log(f"  {len(tx):,} transactions in window for this section")
 
-    # best sellers per section, the same number from each
+    # best sellers per section, the same number from each. Ranked on the training weeks only, so
+    # the test period does not decide which articles are in the catalogue. Ties: lower article_id first.
     sec_of = section.set_index("article_id")["index_group_name"]
-    sales = tx["article_id"].value_counts()
+    sales = (tx.loc[tx["t_dat"] < C.TEST_START, "article_id"].value_counts()
+               .sort_index().sort_values(ascending=False, kind="stable"))
     top = pd.Index([])
     for name, n in C.SECTIONS.items():
         ids = sales[sales.index.isin(sec_of.index[sec_of == name])].head(n).index
@@ -143,14 +146,20 @@ def main():
         top = top.append(ids)
     tx = tx[tx["article_id"].isin(set(top))].copy()
 
-    # a customer's main section = the side holding most of their training purchases
+    # a customer's main section = the side holding most of their training purchases;
+    # an exact 50/50 split is decided by a seeded coin flip, so neither side collects all the ties
     first = C.SECTION_LABELS[next(iter(C.SECTIONS))]      # "Men" (Menswear is listed first)
     second = C.SECTION_LABELS[list(C.SECTIONS)[1]]        # "Women"
     train = tx[tx["t_dat"] < C.TEST_START]
     first_share = (train["article_id"].map(sec_of) == next(iter(C.SECTIONS))).groupby(train["customer_id"]).mean()
     n_train = train["customer_id"].value_counts()
-    ok = n_train[n_train >= C.MIN_TRAIN_PURCHASES].index
-    main = pd.Series(np.where(first_share.loc[ok] >= 0.5, first, second), index=ok)
+    ok = n_train.index[n_train >= C.MIN_TRAIN_PURCHASES].sort_values()   # sorted: same order on every run
+    share = first_share.loc[ok].to_numpy()
+    tie = share == 0.5
+    coin = rng.random(len(ok)) < 0.5
+    main = pd.Series(np.where((share > 0.5) | (tie & coin), first, second), index=ok)
+    log(f"  {tie.sum():,} customers split exactly 50/50: {(tie & coin).sum():,} -> {first}, "
+        f"{(tie & ~coin).sum():,} -> {second} (random, seed {C.SEED})")
     eligible = []
     for label in (first, second):
         ids = main.index[main == label].to_numpy()

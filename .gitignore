@@ -18,3 +18,6 @@ venv/
 .env
 .DS_Store
 .streamlit/secrets.toml
+
+# which articles each regenerable embedding was computed for (written by features.py)
+artifacts/*.ids_sha1.txt
