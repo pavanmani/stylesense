@@ -95,8 +95,8 @@ def similarity_badge(r):
 def goes_with_badge(r):
     # The one accented badge: a same-basket rule is the strongest signal on the page.
     if r.source == "bought together":
-        return (f"Bought together · lift {r.lift:.1f}", "primary",
-                "Often in the same basket. Lift = how many times more often than by chance.")
+        return (f"Basket lift {r.lift:.1f}", "primary",
+                "Bought together: often in the same basket. Lift = how many times more often than by chance.")
     return (f"Also bought · {r.score:.2f}", "gray",
             "Customers who bought this also bought it (item-item collaborative filtering, cosine).")
 

@@ -6,6 +6,9 @@ import data as D
 import common as U
 
 K = 8  # products per row
+# Opening product: a men's shirt whose lookalikes are all shirts and whose "goes with" row is all
+# same-basket matches (trousers, T-shirt, polo, hoodie). Falls back to the first dress if missing.
+DEFAULT_PICK = "0666392016"  # Lucas linen shirt, light beige
 
 variants = U.available_variants()
 if st.session_state.get("variant") not in variants:
@@ -50,7 +53,11 @@ with st.container(border=True):
                 st.session_state.pick = sub.sample(1).iloc[0]
 
             if st.session_state.get("ptype") not in types:
-                st.session_state.ptype = "Dress" if "Dress" in types else types[0]
+                if DEFAULT_PICK in E.ids:
+                    st.session_state.ptype = arts.loc[E.ids.get_loc(DEFAULT_PICK), "product_type_name"]
+                    st.session_state.pick = DEFAULT_PICK
+                else:
+                    st.session_state.ptype = "Dress" if "Dress" in types else types[0]
             subset = arts[arts["product_type_name"] == st.session_state.ptype]
             if st.session_state.get("pick") not in set(subset["article_id"]):
                 st.session_state.pick = subset["article_id"].iloc[0]
