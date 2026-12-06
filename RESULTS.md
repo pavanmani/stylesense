@@ -64,7 +64,7 @@ The learned CNN features capture garment type 3.9 times better than colour histo
 
 ## 4. Clustering (`04_visual_clustering`)
 
-**Distance metrics** (10-NN, same product type): cosine 68.8%, Manhattan 68.7%, Euclidean 68.7%, Minkowski p = 3 68.2%. They are nearly equal in quality, but Minkowski p = 3 is about 85 times slower (86.1 s against 1.0 s for Euclidean). K-Means runs on L2-normalised vectors, so its Euclidean distance matches cosine ranking.
+**Distance metrics** (10-NN, same product type): cosine 68.8%, Manhattan 68.7%, Euclidean 68.7%, Minkowski p = 3 68.2%. They are nearly equal in quality, but Minkowski p = 3 is about 125 times slower (12.5 s against 0.1 s for Euclidean). K-Means runs on L2-normalised vectors, so its Euclidean distance matches cosine ranking.
 
 **Algorithms compared:**
 

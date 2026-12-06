@@ -57,7 +57,7 @@ pip install -r requirements.txt
 - `.\.venv\Scripts\Activate.ps1` switches this PowerShell window to use it. If PowerShell blocks the script, run `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` once.
 - `pip install -r requirements.txt` installs every package listed in `requirements.txt` (about 1 to 3 GB, mostly PyTorch).
 
-Python 3.10 to 3.13 works. A GPU is optional; everything runs on a laptop CPU.
+Python 3.11 to 3.13 works (Streamlit 1.67, which the app needs, requires 3.11 or newer). A GPU is optional; everything runs on a laptop CPU.
 
 ### 2. Get the data (each person downloads it themselves)
 
@@ -79,7 +79,7 @@ C:\Workspace\
 python src\make_sample.py
 ```
 
-- **What this does overall:** reads the zip directly (no unzipping) and writes the project sample to `C:\Workspace\data\sample\`: three CSV files and 8,000 product images resized to 224 × 224 pixels (about 65 MB).
+- **What this does overall:** reads the zip directly (no unzipping) and writes the project sample to `data\sample\` inside the repo (Git ignores the `data` folder): three CSV files and 8,000 product images resized to 224 × 224 pixels (about 65 MB).
 - The script keeps 6 months of purchases, the Menswear and Ladieswear sections, the 4,000 best-selling articles with a photo from each (ranked on the training weeks only, so the test period does not decide the catalogue), and 25,000 customers per side (whose main section is Men / Women; an exact 50/50 split is decided by a seeded coin flip) with at least 3 training purchases. Settings live in `config.py`.
 - It is resumable: if it stops, run it again and it continues. `--skip-images` builds only the tables, and `--images-only` only the images.
 
