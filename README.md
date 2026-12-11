@@ -200,8 +200,10 @@ stylesense/
 │   ├── recommend.py     # Phase 6: similar_items(), goes_with(), hybrid()
 │   ├── metrics.py       # precision/recall/MAP/hit rate@k, coverage
 │   ├── run_eval.py      # Phase 8: every recommender on the test weeks
+│   ├── run_all.py       # one command: features, every notebook, evaluation
+│   ├── redraw_example_figures.py  # redraws the autoencoder figure with balanced example products
 │   └── viz.py           # plot style and image grids
-├── notebooks/           # 01–07 executed with outputs; 08 runs after finetune.py
+├── notebooks/           # all 12 executed with outputs; re-running 08 needs finetune.py first
 ├── app/                 # Phase 7: Streamlit app (app.py = entry + menu, app_pages/ = one file per page)
 ├── artifacts/           # small saved models and lookups used by the app
 ├── outputs/plots/       # every figure (PNG), ready for slides

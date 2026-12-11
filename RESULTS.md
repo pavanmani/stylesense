@@ -74,7 +74,7 @@ The learned CNN features capture garment type 3.9 times better than colour histo
 | Agglomerative, Ward (k = 12) | 12 | 0% | 0.154 | **0.351** | **0.554** |
 | DBSCAN (eps 0.4, min_samples 5) | 44 | 39.5% | -0.006 | 0.159 | 0.449 |
 
-- **Choosing k:** there is no sharp elbow (the knee is at k = 10) and the silhouette is low for every k, so we take the k with the best silhouette in a useful range for browsing (10 to 30 clusters): k = 12 (0.170). Figure: `kmeans_k_choice`.
+- **Choosing k:** there is no sharp elbow (the knee is at k = 10) and the silhouette is low for every k, so we take the k with the best silhouette in a useful range for browsing (10 to 30 clusters): k = 12 (silhouette 0.170 in the k sweep; the 0.178 in the table above is on the 3,000-product subsample shared with Ward). Figure: `kmeans_k_choice`.
 - **K-Means vs Ward:** they agree closely (Ward is marginally better on ARI/NMI, K-Means on silhouette); K-Means is kept for the app because it scales to all 8,000 articles and places every product.
 - **Linkage:** single linkage chains (one cluster holds 99.6% of points), while Ward gives balanced clusters (largest 16%). Figure: `dendrogram_ward`.
 - **DBSCAN dilemma:** a small eps marks most products as noise, and a large eps merges everything into one cluster, because image embeddings form a continuum, not separate blobs. At the k-distance knee it works well as an **outlier detector** for unusual-looking products. Figures: `dbscan_tradeoff`, `dbscan_outliers`.
